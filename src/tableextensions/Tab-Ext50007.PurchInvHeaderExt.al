@@ -33,6 +33,16 @@ tableextension 50007 "E3 HIS Purch. Inv. Header" extends "Purch. Inv. Header"
             DataClassification = CustomerContent;
             Caption = 'Store Name';
         }
+        field(50011; "Voucher Type"; Code[20])
+        {
+            Caption = 'Voucher Type';
+            DataClassification = CustomerContent;
+        }
+        field(50012; "Voucher Type Name"; Text[80])
+        {
+            Caption = 'Voucher Type Name';
+            DataClassification = CustomerContent;
+        }
 
     }
 }

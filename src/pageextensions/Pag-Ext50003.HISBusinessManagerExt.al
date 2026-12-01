@@ -114,6 +114,25 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                             RunPageMode = Create;
                             ToolTip = 'Executes the Payment Advice E-Mail Setups action.';
                         }
+                        action("Terms & Conditions")
+                        {
+                            ApplicationArea = Basic, Suite;
+                            Caption = 'Order Terms & Conditions';
+                            Image = Setup;
+                            runObject = Page "E3 Order Terms & Conditions";
+                            runPageMode = Create;
+                            ToolTip = 'Manage the Terms & Conditions for this Purchase Order.';
+                        }
+                        action("PO Terms & Conditions")
+                        {
+                            ApplicationArea = Basic, Suite;
+                            Caption = 'PO Order Terms & Conditions';
+                            Image = Setup;
+                            runObject = Page "E3 PO Order Terms & Conditions";
+                            runPageMode = Create;
+                            ToolTip = 'Manage the PO Terms & Conditions for this Purchase Order.';
+                        }
+
                     }
                     group("E3 HIS Mapping")
                     {
@@ -154,6 +173,15 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                             RunObject = Page "E3 HIS Customer Mapping";
                             RunPageMode = Create;
                             ToolTip = 'Executes the HIS Customer Mapping Setups action.';
+                        }
+                        action("E3 Voucher Type Mapping")
+                        {
+                            ApplicationArea = Basic, Suite;
+                            Caption = 'Voucher Type Mapping';
+                            Image = Setup;
+                            RunObject = Page "E3 Voucher Type List";
+                            RunPageMode = Create;
+                            ToolTip = 'Executes the Voucher Type Mapping Setups action.';
                         }
                     }
                     group("Allow Date")

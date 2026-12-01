@@ -31,6 +31,22 @@ pageextension 50009 "E3 HIS Purchase Order" extends "Purchase Order"
                 ToolTip = 'Specifies the value of the Advance PO field';
             }
         }
+        addbefore("No.")
+        {
+            field("Voucher Type"; Rec."Voucher Type")
+            {
+                ApplicationArea = All;
+                Caption = 'Voucher Type';
+                Editable = Rec."Voucher Type" = '';
+                ToolTip = 'Voucher Type';
+
+                trigger OnValidate()
+                begin
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+
     }
 
     actions

@@ -254,6 +254,16 @@ permissionset 50000 "E3 HIS Permission"
     tabledata "E3 Manufacturer Type" = RIMD,
     page "E3 Category Type List" = X,
     page "E3 Subcategory Type L1 List" = X,
-    page "E3 Manufacturer Type List" = X;
+    page "E3 Manufacturer Type List" = X,
+    table "E3 Voucher Type Master" = X,
+    tabledata "E3 Voucher Type Master" = RIMD,
+    page "E3 Voucher Type List" = X,
+    table "E3 PO Order Terms & Conditions" = X,
+    tabledata "E3 PO Order Terms & Conditions" = RIMD,
+    table "E3 Order Terms & Conditions" = X,
+    tabledata "E3 Order Terms & Conditions" = RIMD,
+    page "E3 PO Order Terms & Conditions" = X,
+    page "E3 Order Terms & Conditions" = X;
+
 
 }

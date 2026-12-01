@@ -1,10 +1,10 @@
 report 50015 "Purchase Order Print"
 {
     ApplicationArea = All;
-    Caption = 'Purchase Order Print';
+    Caption = 'Purchase Order PrintNew';
     UsageCategory = ReportsAndAnalysis;
     DefaultLayout = RDLC;
-    RDLCLayout = './src/reports/Rpt50015.PurchaseOrder.rdl';
+    RDLCLayout = './src/reports/Rpt50015.PurchaseOrderPrint.rdl';
     PreviewMode = PrintLayout;
 
     dataset
@@ -15,7 +15,7 @@ report 50015 "Purchase Order Print"
             RequestFilterFields = "No.", "Buy-from Vendor No.";
             RequestFilterHeading = 'Purchase Order Print';
 
-            column(CompanyName; ReccompanyName)//compinfo.Name)
+            column(CompanyName; compinfo.Name)
             {
             }
             column(CompanyName2;
@@ -82,7 +82,7 @@ report 50015 "Purchase Order Print"
             column(PurchInvPostingDate; Format("Posting Date", 0, '<Day,2>/<Month,2>/<Year4>'))
             {
             }
-            column(Order_Date; "Order Date")
+            column(Order_Date; Format("Order Date", 0, '<Day,2>/<Month,2>/<Year4>'))
             {
             }
             column(Status; Status)
@@ -139,12 +139,20 @@ report 50015 "Purchase Order Print"
             column(LocationName; LocationName)
             {
             }
+            column(LocName2; LocName2)
+            {
+            }
+            column(LocName3; LocName3)
+            {
+            }
             column(AmtWords; AmtWords[1])
             {
             }
             column(TotalAmttoVendor; TotalAmttoVendor)
             {
             }
+            column(RoundoffAmt; RoundoffAmt)
+            { }
             column(txtPurchaseHeader; txtPurchaseHeader)
             {
 
@@ -160,13 +168,19 @@ report 50015 "Purchase Order Print"
             {
 
             }
-            column(CompInfoPicture; CompanyInformation.Picture)
+            column(CompInfoPicture; CompInfo.Picture)
             {
             }
             column(DraftPicture; CompInfo.DraftImage)
             {
             }
-            column(LastAEdt; LastAEdt)
+            column(TermName; txtTermName)
+            {
+            }
+            column(CommentNote; txtcommentNote)
+            {
+            }
+            column(TermsAndCondition; txtTermsAndCondition)
             {
             }
             trigger OnAfterGetRecord()
@@ -186,26 +200,24 @@ report 50015 "Purchase Order Print"
                 end;
 
 
+
                 SupplierName := '';
                 SupplierAdd := '';
                 SupplierEmail := '';
                 SupplierPhoneNo := '';
                 SupplierGSTIN := '';
-                if (PurchaseHeader."Posting Date" < CompInfo."Transaction Date") then
-                    RecCompanyName := compinfo."Old Comapany Name"
-                else
-                    RecCompanyName := CompInfo.Name;
-
-                IF Customer.Get("Buy-from Vendor No.") THEN begin
-                    SupplierName := Customer.Name + '' + Customer."Name 2";
-                    IF recState.Get(Customer."State Code") THEN;
-                    IF CountryRegion.Get(Customer."Country/Region Code") THEN;
-                    SupplierAdd := Customer.Address + ', ' + Customer."Address 2" + ', ' + Customer.City + ', ' + FORMAT(Customer."Post Code") + ', ' + FORMAT(recState.Description) + ', ' + CountryRegion.Name;
-                    SupplierEmail := Customer."E-Mail";
-                    SupplierPhoneNo := Customer."Phone No.";
-                    SupplierGSTIN := Customer."GST Registration No.";
-                    SupplierPANNo := Customer."P.A.N. No.";
-                end;
+                PurchaseHeader.TestField("Buy-from Vendor No.");
+                Customer.Get(PurchaseHeader."Buy-from Vendor No.");
+                SupplierName := Customer.Name + '' + Customer."Name 2";
+                if not recState.Get(Customer."State Code") then
+                    Clear(recState);
+                if not CountryRegion.Get(Customer."Country/Region Code") then
+                    Clear(CountryRegion);
+                SupplierAdd := Customer.Address + ', ' + Customer."Address 2" + ', ' + Customer.City + ', ' + FORMAT(Customer."Post Code") + ', ' + FORMAT(recState.Description) + ', ' + CountryRegion.Name;
+                SupplierEmail := Customer."E-Mail";
+                SupplierPhoneNo := Customer."Phone No.";
+                SupplierGSTIN := Customer."GST Registration No.";
+                SupplierPANNo := Customer."P.A.N. No.";
 
                 LocationAdd := '';
                 LocationEmail := '';
@@ -216,9 +228,12 @@ report 50015 "Purchase Order Print"
                     Location.RESET;
                     Location.SETRANGE(Code, PurchaseHeader."Location Code");
                     IF Location.FINDFIRST THEN BEGIN
-                        recState.Get(Location."State Code");
-                        CountryRegion.Get(Location."Country/Region Code");
+                        if not recState.Get(Location."State Code") then
+                            Clear(recState);
+                        if not CountryRegion.Get(Location."Country/Region Code") then
+                            Clear(CountryRegion);
                         LocationName := Location.Name;
+                        LocName2 := Location."Name 2";
                         LocationAdd := Location.Address + ', ' + Location."Address 2" + ', ' + Location.City + ', ' + FORMAT(Location."Post Code") + ', ' + FORMAT(recState.Description) + ', ' + CountryRegion.Name;
                         LocationEmail := Location."E-Mail";
                         LocationPhoneNo := Location."Phone No.";
@@ -238,10 +253,10 @@ report 50015 "Purchase Order Print"
                     until recPurchaseLine.Next() = 0;
                 end;
 
-                IF PurchaseHeader."Currency Code" <> '' then
-                    CdCurrencyCode := PurchaseHeader."Currency Code"
-                else
-                    CdCurrencyCode := 'INR';
+                // IF PurchaseHeader."Currency Code" <> '' then
+                //     CdCurrencyCode := PurchaseHeader."Currency Code"
+                // else
+                //     CdCurrencyCode := 'INR';
 
                 CalcStatistics.GetPurchaseStatisticsAmount(PurchaseHeader, TotalAmttoVendor);
                 CalcStatistics.OnGetPurchaseHeaderGSTAmount(PurchaseHeader, TotalInclTaxAmount);
@@ -254,18 +269,32 @@ report 50015 "Purchase Order Print"
                         TotalAmttoVendor += TotalInclTaxAmount;
                 end;
 
-                Customer.get("Buy-from Vendor No.");
+                // sandeep for unregistered vendor 
+                PurchaseLine.Reset();
+                PurchaseLine.SetRange("Document Type", "Document Type");
+                PurchaseLine.SetRange("Document No.", "No.");
+                PurchaseLine.CalcSums("Line Amount");
+
                 IF (Customer."State Code" = "Location State Code") and (TotalInclTaxAmount <> 0) then begin
                     CGSTRsAmount_Var := (TotalInclTaxAmount / 2);
                     SGSTRsAmount_Var := (TotalInclTaxAmount / 2);
                 END ELSE
                     IGSTRsAmount_Var := TotalInclTaxAmount;
 
+
+
+                if Customer."GST Registration No." = '' then begin
+                    TotalAmttoVendor := round(PurchaseLine."Line Amount", 1);
+                    RoundoffAmt := abs(PurchaseLine."Line Amount" - Round(TotalAmttoVendor, 1));
+
+                end else
+                    RoundoffAmt := abs(TotalAmttoVendor - Round(TotalAmttoVendor, 1));
+                //TotalAmttoVendor + abs(TotalInclTaxAmount);
+
+                TotalAmttoVendor := Round(TotalAmttoVendor, 1);
+
                 PostedVoucher.InitTextVariable;
                 PostedVoucher.FormatNoText(AmtWords, Round(TotalAmttoVendor, 1), PurchaseHeader."Currency Code");
-
-                if userc.Get(SystemCreatedBy) then;
-                if userm.Get(SystemModifiedBy) then;
 
                 txtcomment := '';
                 PurchCommentLine.Reset();
@@ -301,13 +330,13 @@ report 50015 "Purchase Order Print"
                     // END ELSE
                     //txtDescription := "Purchase Line".Description + '' + "Purchase Line"."Description 2";
                 end;
-                // PayTerms := '';
-                // PaymentTerms.SetRange(Code, PurchaseHeader."Payment Terms Code");
-                // if PaymentTerms.FindFirst() then begin
-                //     repeat
-                //         PayTerms += PaymentTerms.Description;
-                //     until PaymentTerms.Next() = 0;
-                // end;
+                PayTerms := '';
+                PaymentTerms.SetRange(Code, PurchaseHeader."Payment Terms Code");
+                if PaymentTerms.FindFirst() then begin
+                    repeat
+                        PayTerms += PaymentTerms.Description;
+                    until PaymentTerms.Next() = 0;
+                end;
 
                 txtVendorComment := '';
                 VendorComment.Reset();
@@ -327,10 +356,55 @@ report 50015 "Purchase Order Print"
                 ApprovalEntry.SETRANGE("Table ID", 38);
                 ApprovalEntry.SETRANGE("Document No.", "No.");
                 ApprovalEntry.SETRANGE(Status, ApprovalEntry.Status::Approved);
-                IF ApprovalEntry.FINDLAST THEN
-                    userId := ApprovalEntry."Last Modified By User ID";
+                IF ApprovalEntry.FindLast() THEN
+                    if PurchaseHeader.Status <> PurchaseHeader.Status::Open then
+                        userId := ApprovalEntry."Last Modified By User ID";
                 PreparedBy := ApprovalEntry."Sender ID";
-                LastAEdt := ApprovalEntry."Last Date-Time Modified";
+
+                Clear(TermsBuilder);
+                txtTermsAndCondition := '';
+
+                POOrderTerms.Reset();
+                POOrderTerms.SetRange("Voucher Type", PurchaseHeader."Voucher Type");
+                POOrderTerms.SetRange(Active, true);
+                POOrderTerms.SetCurrentKey(Code);
+
+                if POOrderTerms.FindSet() then
+                    repeat
+                        if DelChr(POOrderTerms."Terms and Condition", '=', ' ') <> '' then
+                            TermsBuilder.AppendLine(POOrderTerms."Terms and Condition");
+                    until POOrderTerms.Next() = 0;
+
+                txtTermsAndCondition := TermsBuilder.ToText();
+
+
+
+                txtTermName := '';
+                txtCommentNote := '';
+
+                PurchCommentLine.Reset();
+                PurchCommentLine.SetRange("Document Type", "Document Type");
+                PurchCommentLine.SetRange("No.", "No.");
+                PurchCommentLine.SetRange("Document Line No.", 0);
+
+                if PurchCommentLine.FindSet() then
+                    repeat
+
+                        if DelChr(PurchCommentLine.Comment, '=', ' ') <> '' then begin
+
+                            if txtTermName = '' then begin
+                                txtTermName := PurchCommentLine."Order Terms";
+                                txtCommentNote := PurchCommentLine.Comment;
+                            end else begin
+                                txtTermName += '\n' + PurchCommentLine."Order Terms";
+                                txtCommentNote += '\n' + PurchCommentLine.Comment;
+                            end;
+
+                        end;
+
+                    until PurchCommentLine.Next() = 0;
+
+
 
             end;
 
@@ -374,11 +448,14 @@ report 50015 "Purchase Order Print"
             column(Line_Discount__; "Line Discount %")
             {
             }
+            column(GrossAmt; Quantity * "Direct Unit Cost")
+            {
+
+            }
             column(IGSTRatePercnt_Var;
             IGSTRatePercnt_Var)
             {
             }
-
             column(CGSTRatePercnt_Var;
             CGSTRatePercnt_Var)
             {
@@ -413,15 +490,7 @@ report 50015 "Purchase Order Print"
             LineGSTAmount)
             {
             }
-            column(Parts; Parts)
-            {
-            }
-            column(DeliveryTerms; DeliveryTerms)
-            {
-            }
-            column(PaymentTerm; PaymentTerm)
-            {
-            }
+            column(Planned_Receipt_Date; "Planned Receipt Date") { }
             trigger OnPreDataItem()
             begin
                 SNo := 0;
@@ -445,7 +514,10 @@ report 50015 "Purchase Order Print"
                     until TaxTransactionValue.Next() = 0;
                 LineGSTAmount := PurchaseLine."Line Amount" * decGSTPer / 100;
 
-            End;
+                if userc.Get(SystemCreatedBy) then;
+                if userm.Get(SystemModifiedBy) then;
+
+            end;
         }
     }
     requestpage
@@ -470,20 +542,21 @@ report 50015 "Purchase Order Print"
     begin
         CompInfo.GET;
         CompInfo.CALCFIELDS(Picture);
-        recState.Get(CompInfo."State Code");
-        CountryRegion.Get(CompInfo."Country/Region Code");
+        if not recState.Get(CompInfo."State Code") then
+            Clear(recState);
+        if not CountryRegion.Get(CompInfo."Country/Region Code") then
+            Clear(CountryRegion);
         CompAdd := CompInfo.Address + ', ' + CompInfo."Address 2" + ', ' + CompInfo.City + ', ' + FORMAT(CompInfo."Post Code") + ', ' + FORMAT(recState.Description) + ', ' + CountryRegion.Name;
         Email := CompInfo."E-Mail";
         PhoneNo := CompInfo."Phone No.";
         GSTIN := CompInfo."GST Registration No.";
-        DrugLigNo := CompInfo."CIN No.";
+        DrugLigNo := CompInfo."Registration No.";
     end;
 
     var
         CompInfo: Record "Company Information";
-        CompanyInformation: Record "Company Information";
         Customer: Record "Vendor";
-        RecCompanyName: Code[100];
+        PurchLine: Record "Purchase Line";
         CompAdd: Text[500];
         recState: Record State;
         CountryRegion: Record "Country/Region";
@@ -493,6 +566,8 @@ report 50015 "Purchase Order Print"
         DrugLigNo: Code[200];
         Location: Record Location;
         LocationName: Text[100];
+        LocName2: Text[100];
+        LocName3: Text[100];
         LocationEmail: Code[100];
         LocationPhoneNo: Code[50];
         LocationGSTIN: Code[15];
@@ -501,7 +576,7 @@ report 50015 "Purchase Order Print"
         SupplierName: Text[300];
         SupplierAdd: Text[500];
         SupplierEmail: Text[100];
-        SupplierPhoneNo: Text[20];
+        SupplierPhoneNo: Text[30];
         SupplierGSTIN: Code[20];
         SupplierPANNo: Code[10];
         freeQty: Decimal;
@@ -522,6 +597,7 @@ report 50015 "Purchase Order Print"
         decGSTPer: Decimal;
         TotalTDS: Decimal;
         TotalAmttoVendor: Decimal;
+        RoundoffAmt: Decimal;
         rpt: Report 18008;
         CalcStatistics: Codeunit "Calculate Statistics";
         RecordIDList: List of [RecordID];
@@ -556,10 +632,13 @@ report 50015 "Purchase Order Print"
         SGST_Amt: Decimal;
         DT: Text;
         DeliveryTerms: Text[100];
-        PaymentTerm: Text[200];
-        Parts: Text[100];
-        ModelName: Text;
-        LastAEdt: DateTime;
+        FeturedReq: Text[100];
+        RecCompanyName: Code[100];
+        txtTermName: Text;
+        POOrderTerms: Record "E3 PO Order Terms & Conditions";
+        txtTermsAndCondition: Text;
+        TermsBuilder: TextBuilder;
+
 
 
     local procedure GetGSTAmounts(PurchHeader: Record "Purchase Header")

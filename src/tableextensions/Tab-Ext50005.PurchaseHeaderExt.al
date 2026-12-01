@@ -82,6 +82,45 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
             Caption = 'Amount Including GST';
             DataClassification = CustomerContent;
         }
+        field(50011; "Voucher Type"; Code[20])
+        {
+            Caption = 'Voucher Type';
+            DataClassification = CustomerContent;
+            TableRelation = "E3 Voucher Type Master".Code where("Entry Type" = const(Order));
+            trigger OnValidate()
+            var
+                VoucherType: Record "E3 Voucher Type Master";
+                NoSeries: Codeunit "No. Series";
+            begin
+                if "Voucher Type" = '' then
+                    exit;
+
+                VoucherType.Get("Voucher Type");
+                "Voucher Type Name" := VoucherType.Description;
+
+                case "Document Type" of
+                    "Document Type"::Order:
+                        begin
+                            VoucherType.TestField("Order Nos.");
+                            if "No." = '' then
+                                "No." := NoSeries.GetNextNo(VoucherType."Order Nos.", WorkDate(), true);
+                        end;
+                    "Document Type"::"Return Order":
+                        begin
+                            VoucherType.TestField("Purchase Return Order Nos.");
+
+                            if "No." = '' then
+                                "No." := NoSeries.GetNextNo(VoucherType."Purchase Return Order Nos.", WorkDate(), true);
+                        end;
+                end;
+            end;
+        }
+        field(50012; "Voucher Type Name"; Text[80])
+        {
+            Caption = 'Voucher Type Name';
+            DataClassification = CustomerContent;
+        }
+
     }
     trigger OnInsert()
     begin
