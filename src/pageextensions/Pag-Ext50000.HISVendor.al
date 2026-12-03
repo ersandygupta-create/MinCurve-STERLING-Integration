@@ -18,6 +18,22 @@ pageextension 50000 "E3 HIS Vendor Card" extends "Vendor Card"
                 Style = StrongAccent;
                 StyleExpr = true;
             }
+            field("Type Of Enterprises"; Rec."Type Of Enterprises")
+            {
+                ApplicationArea = All;
+                Editable = true;
+                Style = StrongAccent;
+                StyleExpr = true;
+                ToolTip = 'Specifies the value of the Type Of Enterprises field';
+            }
+            field("Activity Type"; Rec."Activity Type")
+            {
+                ApplicationArea = All;
+                Editable = true;
+                Style = StrongAccent;
+                StyleExpr = true;
+                ToolTip = 'Specifies the value of the Activity Type field';
+            }
             field("MSME No."; Rec."E3 MSME No.")
             {
                 ApplicationArea = All;

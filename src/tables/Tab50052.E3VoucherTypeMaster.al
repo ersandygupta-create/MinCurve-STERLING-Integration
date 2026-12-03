@@ -40,6 +40,20 @@ table 50052 "E3 Voucher Type Master"
             DataClassification = CustomerContent;
             TableRelation = "No. Series";
         }
+        field(7; "Purchase Invoice Nos."; Code[20])
+        {
+            Caption = 'Purchase Invoice Nos.';
+            DataClassification = CustomerContent;
+            TableRelation = "No. Series";
+        }
+        field(8; "Purchase Credit Nos."; Code[20])
+        {
+            Caption = 'Purchase Credit Nos.';
+            DataClassification = CustomerContent;
+            TableRelation = "No. Series";
+        }
+
+
     }
 
     keys

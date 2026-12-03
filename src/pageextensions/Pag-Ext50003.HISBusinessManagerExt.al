@@ -60,6 +60,15 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                             RunPageMode = Create;
                             ToolTip = 'Executes the Revenue Setup action.';
                         }
+                        action("E3 Revenue Disc Setup")
+                        {
+                            ApplicationArea = Basic, Suite;
+                            Caption = 'Revenue Discount Setup';
+                            Image = Setup;
+                            RunObject = Page "E3 HIS Revenue Disc Setup";
+                            RunPageMode = Create;
+                            ToolTip = 'Executes the Revenue Discount Setup action.';
+                        }
                         action("E3 Collection Setup")
                         {
                             ApplicationArea = Basic, Suite;
@@ -928,6 +937,22 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                         RunPageMode = Create;
                         ToolTip = 'Specify the Exported BLE File';
                     }
+                }
+            }
+        }
+        addbefore(Action39)
+        {
+            group("E3 Budget Management")
+            {
+                Caption = 'Budget Management';
+
+                action("E3 Open Budget List")
+                {
+                    AccessByPermission = tabledata "E3 Budget Header" = R;
+                    ApplicationArea = All;
+                    Caption = 'Budget List';
+                    RunObject = page "E3 Budget List";
+                    ToolTip = 'Open the list of weekly budgets.';
                 }
             }
         }

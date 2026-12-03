@@ -106,6 +106,11 @@ page 50008 "E3 Integration Setup"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Consumption Creation Enabled field.';
                 }
+                field("Settlement Creation Enabled"; Rec."Settlement Creation Enabled")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the value of the Settlement Creation Enabled field.';
+                }
                 field("Job Qu. Purchase Export Enabled"; Rec."Job Qu. Purchase Enabled")
                 {
                     ToolTip = 'Specifies the value of the Job Qu. Purchase Export Enabled Wise field';

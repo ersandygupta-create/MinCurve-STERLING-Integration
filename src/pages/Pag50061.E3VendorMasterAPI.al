@@ -106,6 +106,14 @@ page 50061 "E3 Vendor Master API"
                 // {
                 //     Caption = 'HIS Type';
                 // }
+                field(typeOfEnterprises; Rec."Type Of Enterprises")
+                {
+                    Caption = 'Type Of Enterprises';
+                }
+                field(activityType; Rec."Activity Type")
+                {
+                    Caption = 'Activity Type';
+                }
                 field(genBusPostingGroup; Rec."Gen. Bus. Posting Group")
                 {
                     Caption = 'Gen. Bus. Posting Group';

@@ -11,7 +11,7 @@
       <am:Name>MSRB</am:Name>
       <am:Version>15.1.30001.02</am:Version>
     </am:UpdatedBy>
-    <am:LastModifiedTimestamp>2026-01-23T05:40:47.4457150Z</am:LastModifiedTimestamp>
+    <am:LastModifiedTimestamp>2026-12-02T06:07:23.1007074Z</am:LastModifiedTimestamp>
   </am:AuthoringMetadata>
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -719,7 +719,7 @@
                     <Value>Date :</Value>
                     <Style>
                       <FontFamily>Segoe UI</FontFamily>
-                      <FontSize>9pt</FontSize>
+                      <FontSize>8pt</FontSize>
                       <FontWeight>Bold</FontWeight>
                     </Style>
                   </TextRun>
@@ -732,7 +732,7 @@
                     <Value>=First(Fields!Filter_Date.Value, "DataSet_Result")</Value>
                     <Style>
                       <FontFamily>Segoe UI</FontFamily>
-                      <FontSize>9pt</FontSize>
+                      <FontSize>8pt</FontSize>
                       <FontWeight>Normal</FontWeight>
                     </Style>
                   </TextRun>
@@ -742,7 +742,7 @@
             </Paragraphs>
             <Top>0in</Top>
             <Left>0in</Left>
-            <Height>0.39722in</Height>
+            <Height>0.34166in</Height>
             <Width>2.76389in</Width>
             <ZIndex>2</ZIndex>
             <Style>
@@ -766,7 +766,7 @@
                     <Value>Posting Group :</Value>
                     <Style>
                       <FontFamily>Segoe UI</FontFamily>
-                      <FontSize>9pt</FontSize>
+                      <FontSize>8pt</FontSize>
                       <FontWeight>Bold</FontWeight>
                     </Style>
                   </TextRun>
@@ -779,7 +779,7 @@
                     <Value>=First(Fields!Filter_PostingGroup.Value, "DataSet_Result")</Value>
                     <Style>
                       <FontFamily>Segoe UI</FontFamily>
-                      <FontSize>9pt</FontSize>
+                      <FontSize>8pt</FontSize>
                       <FontWeight>Normal</FontWeight>
                     </Style>
                   </TextRun>
@@ -787,9 +787,9 @@
                 <Style />
               </Paragraph>
             </Paragraphs>
-            <Top>0.39722in</Top>
+            <Top>0.34166in</Top>
             <Left>0in</Left>
-            <Height>0.49999in</Height>
+            <Height>0.34027in</Height>
             <Width>2.76389in</Width>
             <ZIndex>3</ZIndex>
             <Style>
@@ -813,7 +813,7 @@
                     <Value>Vendor :</Value>
                     <Style>
                       <FontFamily>Segoe UI</FontFamily>
-                      <FontSize>9pt</FontSize>
+                      <FontSize>8pt</FontSize>
                       <FontWeight>Bold</FontWeight>
                     </Style>
                   </TextRun>
@@ -826,7 +826,7 @@
                     <Value>=First(Fields!Filter_Vendor.Value, "DataSet_Result")</Value>
                     <Style>
                       <FontFamily>Segoe UI</FontFamily>
-                      <FontSize>9pt</FontSize>
+                      <FontSize>8pt</FontSize>
                       <FontWeight>Normal</FontWeight>
                     </Style>
                   </TextRun>
@@ -834,9 +834,9 @@
                 <Style />
               </Paragraph>
             </Paragraphs>
-            <Top>0.89721in</Top>
+            <Top>0.68193in</Top>
             <Left>0in</Left>
-            <Height>0.46527in</Height>
+            <Height>0.34721in</Height>
             <Width>2.76389in</Width>
             <ZIndex>4</ZIndex>
             <Style>
@@ -875,6 +875,53 @@
             <Height>0.39583in</Height>
             <Width>2.38194in</Width>
             <ZIndex>5</ZIndex>
+            <Style>
+              <Border>
+                <Style>None</Style>
+              </Border>
+              <PaddingLeft>2pt</PaddingLeft>
+              <PaddingRight>2pt</PaddingRight>
+              <PaddingTop>2pt</PaddingTop>
+              <PaddingBottom>2pt</PaddingBottom>
+            </Style>
+          </Textbox>
+          <Textbox Name="Textbox24">
+            <rd:DefaultName>Textbox21</rd:DefaultName>
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>MSME Type :</Value>
+                    <Style>
+                      <FontFamily>Segoe UI</FontFamily>
+                      <FontSize>8pt</FontSize>
+                      <FontWeight>Bold</FontWeight>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style />
+              </Paragraph>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=First(Fields!E3_MSME_Type.Value, "DataSet_Result")</Value>
+                    <Style>
+                      <FontFamily>Segoe UI</FontFamily>
+                      <FontSize>8pt</FontSize>
+                      <FontWeight>Normal</FontWeight>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style />
+              </Paragraph>
+            </Paragraphs>
+            <Top>1.02915in</Top>
+            <Left>0.0125in</Left>
+            <Height>0.34721in</Height>
+            <Width>2.76389in</Width>
+            <ZIndex>6</ZIndex>
             <Style>
               <Border>
                 <Style>None</Style>
@@ -955,6 +1002,9 @@ End Function
         </Field>
         <Field Name="Filter_PostingGroup">
           <DataField>Filter_PostingGroup</DataField>
+        </Field>
+        <Field Name="E3_MSME_Type">
+          <DataField>E3_MSME_Type</DataField>
         </Field>
         <Field Name="Vendor_Posting_Group">
           <DataField>Vendor_Posting_Group</DataField>

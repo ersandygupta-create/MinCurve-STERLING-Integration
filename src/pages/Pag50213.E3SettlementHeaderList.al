@@ -83,4 +83,28 @@ page 50213 "E3 Settlement List"
             }
         }
     }
+    actions
+    {
+        area(Processing)
+        {
+            action(CreateSettlementJournal)
+            {
+                ApplicationArea = All;
+                Caption = 'Create Settlement Journal';
+                Image = Create;
+                Enabled = not Rec.IsCreated;
+                ToolTip = 'Creates the general journal lines for this settlement.';
+
+                trigger OnAction()
+                var
+                    SettlementPosting: Codeunit "E3 Settlement Posting";
+                begin
+                    CurrPage.SaveRecord();
+                    SettlementPosting.CreateSettlementJournal(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+
+        }
+    }
 }

@@ -46,6 +46,16 @@ page 50000 "E3 HIS Vendor Staging List"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Name 2 field';
                 }
+                field("Type Of Enterprises"; Rec."Type Of Enterprises")
+                {
+                    ToolTip = 'Specifies the value of the Type Of Enterprises field';
+                    ApplicationArea = All;
+                }
+                field("Activity Type"; Rec."Activity Type")
+                {
+                    ToolTip = 'Specifies the value of the Activity Type field';
+                    ApplicationArea = All;
+                }
                 field(Address; Rec.Address)
                 {
                     ApplicationArea = All;

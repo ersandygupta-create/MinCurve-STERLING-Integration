@@ -99,4 +99,56 @@ page 50214 "E3 Settlement Card"
             }
         }
     }
+    actions
+    {
+        area(Processing)
+        {
+            action(CreateSettlementJournal)
+            {
+                ApplicationArea = All;
+                Caption = 'Create Settlement Journal';
+                Image = Create;
+                Enabled = not Rec.IsCreated;
+                ToolTip = 'Creates the general journal lines for this settlement.';
+
+                trigger OnAction()
+                var
+                    SettlementPosting: Codeunit "E3 Settlement Posting";
+                begin
+                    CurrPage.SaveRecord();
+                    SettlementPosting.CreateSettlementJournal(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+
+            action(PostSettlement)
+            {
+                ApplicationArea = All;
+                Caption = 'Post Settlement';
+                Image = Post;
+                Enabled = not Rec.IsCreated;
+                ToolTip = 'Creates and posts the general journal for this settlement.';
+
+                trigger OnAction()
+                var
+                    SettlementPosting: Codeunit "E3 Settlement Posting";
+                begin
+                    CurrPage.SaveRecord();
+                    SettlementPosting.PostSettlement(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+        }
+
+        area(Promoted)
+        {
+            actionref(CreateSettlementJournal_Promoted; CreateSettlementJournal)
+            {
+            }
+            actionref(PostSettlement_Promoted; PostSettlement)
+            {
+            }
+
+        }
+    }
 }

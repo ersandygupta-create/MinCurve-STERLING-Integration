@@ -159,6 +159,11 @@ table 50001 "E3 HIS Integartion Setup"
             Caption = 'Host';
             DataClassification = CustomerContent;
         }
+        field(30; "Settlement Creation Enabled"; Boolean)
+        {
+            Caption = 'Settlement Creation Enabled';
+            DataClassification = CustomerContent;
+        }
 
     }
     keys

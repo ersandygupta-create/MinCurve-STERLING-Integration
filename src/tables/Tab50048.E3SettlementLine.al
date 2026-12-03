@@ -135,20 +135,25 @@ table 50048 "E3 Settlement Line"
         }
     }
 
+
     local procedure GetHISIntegrationSettlementHeader()
     begin
-        IF
-            ("Document No." <> SettlementHeader."Document No.") THEN BEGIN
+        if "Document No." <> '' then begin
             SettlementHeader.Reset();
             SettlementHeader.SetRange("Document No.", "Document No.");
-            SettlementHeader.FindFirst();
-        END;
+
+            if SettlementHeader.FindFirst() then
+                "Shortcut Dimension 1 Code" := SettlementHeader."Shortcut Dimension 1 Code"
+            else
+                Error('Settlement Header does not exist for Document No. %1.', "Document No.");
+        end;
     end;
 
     trigger OnInsert()
-    BEGIN
+    begin
         GetHISIntegrationSettlementHeader();
-    END;
+    end;
+
 
 
     var

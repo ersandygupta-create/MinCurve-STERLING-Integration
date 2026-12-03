@@ -37,6 +37,16 @@ page 50219 "E3 Voucher Type List"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the purchase return order number series.';
                 }
+                field("Purchase Invoice Nos."; Rec."Purchase Invoice Nos.")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the purchase invoice number series.';
+                }
+                field("Purchase Credit Nos."; Rec."Purchase Credit Nos.")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the purchase credit number series.';
+                }
                 field("Responsibility Center"; Rec."Responsibility Center")
                 {
                     ApplicationArea = All;

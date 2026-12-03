@@ -22,6 +22,18 @@ pageextension 50060 "E3 Chart of Accounts List" extends "Chart of Accounts"
             //     Caption = 'Net Change';
             //     ToolTip = 'Specifies the value of the Net Change field.';
             // }
+            field(FIReportMapping; Rec.FIReportMapping)
+            {
+                ApplicationArea = All;
+                Caption = 'KPIs Mapping Code';
+                ToolTip = 'Specifies the value of the KPI field.';
+            }
+            field("KPIs Name"; Rec."KPIs Name")
+            {
+                ApplicationArea = All;
+                Caption = 'KPIs Name';
+                ToolTip = 'Specifies the value of the KPIs Name field.';
+            }
         }
     }
 

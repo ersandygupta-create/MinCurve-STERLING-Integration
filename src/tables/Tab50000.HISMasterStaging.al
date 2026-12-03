@@ -562,6 +562,16 @@ table 50000 "E3 HIS Master Staging"
             Caption = 'Response Message';
             DataClassification = CustomerContent;
         }
+        field(104; "Type Of Enterprises"; Enum "E3 Type Of Enterprises")
+        {
+            Caption = 'Type Of Enterprises';
+            DataClassification = CustomerContent;
+        }
+        field(105; "Activity Type"; Enum "E3 Activity Type")
+        {
+            Caption = 'Activity Type';
+            DataClassification = CustomerContent;
+        }
 
 
     }

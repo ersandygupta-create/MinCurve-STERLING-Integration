@@ -105,6 +105,15 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
                             if "No." = '' then
                                 "No." := NoSeries.GetNextNo(VoucherType."Order Nos.", WorkDate(), true);
                         end;
+
+                    "Document Type"::Invoice:
+                        begin
+                            VoucherType.TestField("Purchase Invoice Nos.");
+
+                            if "No." = '' then
+                                "No." := NoSeries.GetNextNo(VoucherType."Purchase Invoice Nos.", WorkDate(), true);
+                        end;
+
                     "Document Type"::"Return Order":
                         begin
                             VoucherType.TestField("Purchase Return Order Nos.");
@@ -112,7 +121,15 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
                             if "No." = '' then
                                 "No." := NoSeries.GetNextNo(VoucherType."Purchase Return Order Nos.", WorkDate(), true);
                         end;
+                    "Document Type"::"Credit Memo":
+                        begin
+                            VoucherType.TestField("Purchase Credit Nos.");
+
+                            if "No." = '' then
+                                "No." := NoSeries.GetNextNo(VoucherType."Purchase Credit Nos.", WorkDate(), true);
+                        end;
                 end;
+
             end;
         }
         field(50012; "Voucher Type Name"; Text[80])
