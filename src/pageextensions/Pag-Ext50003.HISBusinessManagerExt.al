@@ -898,145 +898,152 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                 }
             }
         }
+        addlast(Action39)
+        {
+            action("E3 Finance Budget")
+            {
+                AccessByPermission = tabledata "E3 Budget Header" = R;
+                ApplicationArea = All;
+                Caption = 'Finance Budget';
+                RunObject = page "E3 Budget List";
+                ToolTip = 'Open the list of weekly finance budgets.';
+            }
+        }
         addbefore(Action39)
         {
             group("3E Bank Integration")
             {
                 Caption = 'Bank Integration';
-                group("Payment Process")
-                {
-                    Caption = 'Payment Process';
+                // group("Payment Process")
+                // {
+                //     Caption = 'Payment Process';
 
-                    action("VLE Payment Entry Selection")
+                action("VLE Payment Entry Selection")
+                {
+                    AccessByPermission = TableData "Vendor Ledger Entry" = IMD;
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Payment Entry Selection';
+                    Image = NewOrder;
+                    RunObject = Page "E3 Vendor Ledger Entries";
+                    RunPageMode = Create;
+                    ToolTip = 'Specify the Payment Entry Selection';
+                }
+                action("VLE Ready for Payment")
+                {
+                    AccessByPermission = TableData "Vendor Ledger Entry" = IMD;
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Ready for Payment Process';
+                    Image = NewOrder;
+                    RunObject = Page "E3 VLE Ready for Payment";
+                    RunPageMode = Create;
+                    ToolTip = 'Specify the VLE Ready for Payment';
+                }
+                action("Bank Process Data")
+                {
+                    AccessByPermission = TableData "E3 Bank Integration" = IMD;
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Bank Process Data';
+                    Image = NewOrder;
+                    RunObject = Page "E3 Exported BLE File";
+                    RunPageMode = Create;
+                    ToolTip = 'Specify the Exported BLE File';
+                }
+                group(Budget)
+                {
+                    Caption = 'Budget';
+                    action("E3 Open Budget List")
                     {
-                        AccessByPermission = TableData "Vendor Ledger Entry" = IMD;
-                        ApplicationArea = Basic, Suite;
-                        Caption = 'Payment Entry Selection';
-                        Image = NewOrder;
-                        RunObject = Page "E3 Vendor Ledger Entries";
-                        RunPageMode = Create;
-                        ToolTip = 'Specify the Payment Entry Selection';
-                    }
-                    action("VLE Ready for Payment")
-                    {
-                        AccessByPermission = TableData "Vendor Ledger Entry" = IMD;
-                        ApplicationArea = Basic, Suite;
-                        Caption = 'Ready for Payment Process';
-                        Image = NewOrder;
-                        RunObject = Page "E3 VLE Ready for Payment";
-                        RunPageMode = Create;
-                        ToolTip = 'Specify the VLE Ready for Payment';
-                    }
-                    action("Bank Process Data")
-                    {
-                        AccessByPermission = TableData "E3 Bank Integration" = IMD;
-                        ApplicationArea = Basic, Suite;
-                        Caption = 'Bank Process Data';
-                        Image = NewOrder;
-                        RunObject = Page "E3 Exported BLE File";
-                        RunPageMode = Create;
-                        ToolTip = 'Specify the Exported BLE File';
+                        AccessByPermission = tabledata "E3 Budget Header" = R;
+                        ApplicationArea = All;
+                        Caption = 'Budget List';
+                        RunObject = page "E3 Budget List";
+                        ToolTip = 'Open the list of weekly budgets.';
                     }
                 }
             }
         }
-        addbefore(Action39)
-        {
-            group("E3 Budget Management")
-            {
-                Caption = 'Budget Management';
-
-                action("E3 Open Budget List")
-                {
-                    AccessByPermission = tabledata "E3 Budget Header" = R;
-                    ApplicationArea = All;
-                    Caption = 'Budget List';
-                    RunObject = page "E3 Budget List";
-                    ToolTip = 'Open the list of weekly budgets.';
-                }
-            }
-        }
-        // addbefore(Action39)
-        // {
-        //     group("E3 Indent Module")
-        //     {
-        //         Caption = 'Indent Module';
-        //         group(CreateIndent)
-        //         {
-        //             Caption = 'Create Indent';
-        //             action("E3 Indent Entries")
-        //             {
-        //                 AccessByPermission = TableData "E3 Indent Header" = IMD;
-        //                 ApplicationArea = Basic, Suite;
-        //                 Caption = 'System Indent Entries';
-        //                 Image = Archive;
-        //                 RunObject = Page "E3 Indent List";
-        //                 RunPageMode = Create;
-        //                 ToolTip = 'Executes the Create Indent Entries action.';
-        //             }
-        //             action("E3 HIS Indent Entries")
-        //             {
-        //                 AccessByPermission = TableData "E3 Indent Header" = IMD;
-        //                 ApplicationArea = Basic, Suite;
-        //                 Caption = 'HIS Indent Entries';
-        //                 Image = Archive;
-        //                 RunObject = Page "E3 HIS Indent List";
-        //                 RunPageMode = Create;
-        //                 ToolTip = 'Executes the Create Indent Entries action.';
-        //             }
-        //         }
-        //         group(ApprovedIndent)
-        //         {
-        //             Caption = 'Approved Indent';
-        //             Image = Approved;
-        //             action(ApprovedIndents)
-        //             {
-        //                 Caption = 'System Approved Indent List';
-        //                 ApplicationArea = All;
-        //                 RunObject = Page "E3 Approved Indent List";
-        //                 ToolTip = 'Specify a value System Approved Indent List field.';
-        //             }
-        //             action(HISApprovedIndents)
-        //             {
-        //                 Caption = 'HIS Approved Indent List';
-        //                 ApplicationArea = All;
-        //                 RunObject = Page "E3 Approved HIS Indent List";
-        //                 ToolTip = 'Executes the Vendor Quotation action.';
-        //             }
-        //         }
-        //         group(Quotation)
-        //         {
-        //             Caption = 'Quotation';
-        //             Image = Quote;
-        //             action(VendorQuotation)
-        //             {
-        //                 Caption = 'Vendor Quotation';
-        //                 ApplicationArea = All;
-        //                 RunObject = Page "E3 Quotation List";
-        //                 ToolTip = 'Executes the Vendor Quotation action.';
-        //             }
-        //             action(ReleasedQoutation)
-        //             {
-        //                 Caption = 'Released Quotation';
-        //                 ApplicationArea = All;
-        //                 RunObject = Page "E3 Released Indent Details";
-        //                 ToolTip = 'Executes the Released Quotation List action.';
-        //             }
-        //         }
-        //         action("E3 Item Make Master")
-        //         {
-        //             AccessByPermission = TableData "E3 Item Make Master" = IMD;
-        //             ApplicationArea = Basic, Suite;
-        //             Caption = 'Item Make Master';
-        //             Image = Archive;
-        //             RunObject = Page "E3 Item Make Master";
-        //             RunPageMode = Create;
-        //             ToolTip = 'Executes the Create Make Entries action.';
-        //         }
-        // }
-        //}
     }
 }
+// addbefore(Action39)
+// {
+//     group("E3 Indent Module")
+//     {
+//         Caption = 'Indent Module';
+//         group(CreateIndent)
+//         {
+//             Caption = 'Create Indent';
+//             action("E3 Indent Entries")
+//             {
+//                 AccessByPermission = TableData "E3 Indent Header" = IMD;
+//                 ApplicationArea = Basic, Suite;
+//                 Caption = 'System Indent Entries';
+//                 Image = Archive;
+//                 RunObject = Page "E3 Indent List";
+//                 RunPageMode = Create;
+//                 ToolTip = 'Executes the Create Indent Entries action.';
+//             }
+//             action("E3 HIS Indent Entries")
+//             {
+//                 AccessByPermission = TableData "E3 Indent Header" = IMD;
+//                 ApplicationArea = Basic, Suite;
+//                 Caption = 'HIS Indent Entries';
+//                 Image = Archive;
+//                 RunObject = Page "E3 HIS Indent List";
+//                 RunPageMode = Create;
+//                 ToolTip = 'Executes the Create Indent Entries action.';
+//             }
+//         }
+//         group(ApprovedIndent)
+//         {
+//             Caption = 'Approved Indent';
+//             Image = Approved;
+//             action(ApprovedIndents)
+//             {
+//                 Caption = 'System Approved Indent List';
+//                 ApplicationArea = All;
+//                 RunObject = Page "E3 Approved Indent List";
+//                 ToolTip = 'Specify a value System Approved Indent List field.';
+//             }
+//             action(HISApprovedIndents)
+//             {
+//                 Caption = 'HIS Approved Indent List';
+//                 ApplicationArea = All;
+//                 RunObject = Page "E3 Approved HIS Indent List";
+//                 ToolTip = 'Executes the Vendor Quotation action.';
+//             }
+//         }
+//         group(Quotation)
+//         {
+//             Caption = 'Quotation';
+//             Image = Quote;
+//             action(VendorQuotation)
+//             {
+//                 Caption = 'Vendor Quotation';
+//                 ApplicationArea = All;
+//                 RunObject = Page "E3 Quotation List";
+//                 ToolTip = 'Executes the Vendor Quotation action.';
+//             }
+//             action(ReleasedQoutation)
+//             {
+//                 Caption = 'Released Quotation';
+//                 ApplicationArea = All;
+//                 RunObject = Page "E3 Released Indent Details";
+//                 ToolTip = 'Executes the Released Quotation List action.';
+//             }
+//         }
+//         action("E3 Item Make Master")
+//         {
+//             AccessByPermission = TableData "E3 Item Make Master" = IMD;
+//             ApplicationArea = Basic, Suite;
+//             Caption = 'Item Make Master';
+//             Image = Archive;
+//             RunObject = Page "E3 Item Make Master";
+//             RunPageMode = Create;
+//             ToolTip = 'Executes the Create Make Entries action.';
+//         }
+// }
+//}
+
 
 
 

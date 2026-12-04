@@ -48,6 +48,26 @@ pageextension 50060 "E3 Chart of Accounts List" extends "Chart of Accounts"
         END;
     end;
 
+    trigger OnOpenPage()
+    var
+        UserSetup: Record "User Setup";
+        ResponsibilityCenter: Record "Responsibility Center";
+    begin
+        if not UserSetup.Get(UserId()) then
+            exit;
+
+        if UserSetup."Purchase Resp. Ctr. Filter" = '' then
+            exit;
+
+        if not ResponsibilityCenter.Get(UserSetup."Purchase Resp. Ctr. Filter") then
+            exit;
+
+        if ResponsibilityCenter."Global Dimension 1 Code" <> '' then
+            Rec.SetRange(
+                "Global Dimension 1 Filter",
+                ResponsibilityCenter."Global Dimension 1 Code");
+    end;
+
     var
         CheckBln: Code[30];
         UserSetup: Record "User Setup";

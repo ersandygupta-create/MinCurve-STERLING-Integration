@@ -41,27 +41,34 @@ table 50056 "E3 Budget Line"
         {
             Caption = 'Original Budget Amount';
             DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            begin
+                UpdateBudgetAmounts();
+            end;
         }
         field(7; Revision; Integer)
         {
             Caption = 'Revision';
             DataClassification = CustomerContent;
             BlankZero = true;
-            MinValue = 0;
-        }
-        field(8; "Budget Amount"; Decimal)
-        {
-            Caption = 'Budget Amount';
-            DataClassification = CustomerContent;
+
             trigger OnValidate()
             begin
                 UpdateBudgetAmounts();
             end;
         }
+        field(8; "Budget Amount"; Decimal)
+        {
+            Caption = 'Budget Amount';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
         field(9; "Processed Amount"; Decimal)
         {
             Caption = 'Processed Amount';
             DataClassification = CustomerContent;
+
             trigger OnValidate()
             begin
                 UpdateBudgetAmounts();
@@ -117,10 +124,20 @@ table 50056 "E3 Budget Line"
     end;
 
     local procedure UpdateLine()
+    var
+        BudgetLine: Record "E3 Budget Line";
+        DuplicateUnitErr: Label 'Budget %1 already has a line for unit %2.', Comment = '%1 = budget document number, %2 = unit code';
     begin
         TestField("Document No.");
         TestField("Unit Code");
         Validate("Document No.");
+        BudgetLine.LockTable();
+        BudgetLine.SetRange("Document No.", "Document No.");
+        BudgetLine.SetRange("Unit Code", "Unit Code");
+        BudgetLine.SetFilter("Entry No.", '<>%1', "Entry No.");
+        if not BudgetLine.IsEmpty() then
+            Error(DuplicateUnitErr, "Document No.", "Unit Code");
+
         "Line Ref. No." := "Document No." + '-' + "Unit Code";
         UpdateBudgetAmounts();
     end;
@@ -128,12 +145,13 @@ table 50056 "E3 Budget Line"
     local procedure UpdateBudgetAmounts()
     var
         OkayLbl: Label 'OK';
-        OverBudgetLbl: Label 'Over Budget';
+        OverBudgetLbl: Label 'OVER-UTILIZED';
     begin
-        "Remaining Budget" := "Budget Amount" - "Processed Amount";
+        "Budget Amount" := "Original Budget Amount" + Revision;
+        "Remaining Budget" := "Original Budget Amount" - "Processed Amount";
         "Utilization %" := 0;
-        if "Budget Amount" <> 0 then
-            "Utilization %" := "Processed Amount" / "Budget Amount" * 100;
+        if "Original Budget Amount" <> 0 then
+            "Utilization %" := "Processed Amount" / "Original Budget Amount" * 100;
 
         if "Remaining Budget" < 0 then
             "Check" := OverBudgetLbl

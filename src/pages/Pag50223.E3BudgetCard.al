@@ -20,7 +20,20 @@ page 50223 "E3 Budget Card"
                 }
                 field("Document No."; Rec."Document No.")
                 {
+                    AssistEdit = true;
                     ToolTip = 'Specifies the budget document number.';
+
+                    trigger OnAssistEdit()
+                    begin
+                        if Rec.AssistEdit(xRec) then
+                            CurrPage.Update(true);
+                    end;
+
+                    trigger OnValidate()
+                    begin
+                        if (Rec."Entry No." = 0) and (Rec."Document No." <> '') then
+                            CurrPage.SaveRecord();
+                    end;
                 }
                 field("Financial Year"; Rec."Financial Year")
                 {

@@ -23,11 +23,19 @@ table 50055 "E3 Budget Header"
         {
             Caption = 'Financial Year';
             DataClassification = CustomerContent;
+            trigger OnValidate()
+            begin
+                UpdateWeekDates();
+            end;
         }
         field(4; "Week No."; Integer)
         {
             Caption = 'Week No.';
             DataClassification = CustomerContent;
+            trigger OnValidate()
+            begin
+                UpdateWeekDates();
+            end;
         }
         field(5; "Week Start"; Date)
         {
@@ -70,6 +78,14 @@ table 50055 "E3 Budget Header"
             FieldClass = FlowField;
             CalcFormula = sum("E3 Budget Line"."Remaining Budget" where("Document No." = field("Document No.")));
         }
+        field(12; "No. Series"; Code[20])
+        {
+            Caption = 'No. Series';
+            DataClassification = CustomerContent;
+            Editable = false;
+            //TableRelation = "No. Series";
+        }
+
     }
 
     keys
@@ -85,7 +101,16 @@ table 50055 "E3 Budget Header"
     }
 
     trigger OnInsert()
+    var
+        PurchSetup: Record "Purchases & Payables Setup";
+        NoSeries: Codeunit "No. Series";
     begin
+        if "Document No." = '' then begin
+            PurchSetup.Get();
+            PurchSetup.TestField("Budget Nos.");
+            "No. Series" := PurchSetup."Budget Nos.";
+            "Document No." := NoSeries.GetNextNo("No. Series", WorkDate());
+        end;
         TestField("Document No.");
     end;
 
@@ -101,6 +126,33 @@ table 50055 "E3 Budget Header"
         CheckNoLines("Document No.");
     end;
 
+    procedure AssistEdit(OldBudgetHeader: Record "E3 Budget Header"): Boolean
+    var
+        PurchSetup: Record "Purchases & Payables Setup";
+        BudgetHeader: Record "E3 Budget Header";
+        NoSeries: Codeunit "No. Series";
+        ExistingBudgetErr: Label 'You can select a number series only for a new budget.';
+    begin
+        if "Entry No." <> 0 then
+            Error(ExistingBudgetErr);
+
+        BudgetHeader := Rec;
+        PurchSetup.Get();
+        PurchSetup.TestField("Budget Nos.");
+
+        if NoSeries.LookupRelatedNoSeries(
+            PurchSetup."Budget Nos.",
+            OldBudgetHeader."No. Series",
+            BudgetHeader."No. Series")
+        then begin
+            BudgetHeader."Document No." := NoSeries.GetNextNo(BudgetHeader."No. Series", WorkDate());
+            Rec := BudgetHeader;
+            exit(true);
+        end;
+
+        exit(false);
+    end;
+
     local procedure CheckNoLines(DocumentNo: Code[20])
     var
         BudgetLine: Record "E3 Budget Line";
@@ -110,4 +162,48 @@ table 50055 "E3 Budget Header"
         if not BudgetLine.IsEmpty() then
             Error(BudgetLinesExistErr, DocumentNo);
     end;
+
+    local procedure UpdateWeekDates()
+    var
+        StartYear: Integer;
+        EndYear: Integer;
+        FinancialYearStart: Date;
+        FinancialYearEnd: Date;
+        MaxWeekNo: Integer;
+        InvalidFinancialYearErr: Label 'Enter the financial year in YYYY-YY format, for example 2026-27.';
+        InvalidWeekNoErr: Label 'Week No. must be between 1 and %1 for financial year %2.', Comment = '%1 = maximum week number, %2 = financial year';
+    begin
+        if ("Financial Year" = '') or ("Week No." = 0) then begin
+            Clear("Week Start");
+            Clear("Week End");
+            Clear("Release Date");
+            exit;
+        end;
+
+        if (StrLen("Financial Year") <> 7) or
+           (CopyStr("Financial Year", 5, 1) <> '-') or
+           (DelChr("Financial Year", '=', '0123456789') <> '-')
+        then
+            Error(InvalidFinancialYearErr);
+
+        if not Evaluate(StartYear, CopyStr("Financial Year", 1, 4)) then
+            Error(InvalidFinancialYearErr);
+        if not Evaluate(EndYear, CopyStr("Financial Year", 6, 2)) then
+            Error(InvalidFinancialYearErr);
+        if (StartYear < 1753) or (StartYear > 9998) or (EndYear <> ((StartYear + 1) mod 100)) then
+            Error(InvalidFinancialYearErr);
+
+        FinancialYearStart := DMY2Date(1, 4, StartYear);
+        FinancialYearEnd := DMY2Date(31, 3, StartYear + 1);
+        MaxWeekNo := ((FinancialYearEnd - FinancialYearStart) div 7) + 1;
+        if ("Week No." < 1) or ("Week No." > MaxWeekNo) then
+            Error(InvalidWeekNoErr, MaxWeekNo, "Financial Year");
+
+        "Week Start" := FinancialYearStart + (("Week No." - 1) * 7);
+        "Week End" := "Week Start" + 6;
+        if "Week End" > FinancialYearEnd then
+            "Week End" := FinancialYearEnd;
+        "Release Date" := "Week Start" - ((Date2DWY("Week Start", 1) + 1) mod 7);
+    end;
+
 }
