@@ -11,6 +11,7 @@ pageextension 50009 "E3 HIS Purchase Order" extends "Purchase Order"
                 ApplicationArea = All;
                 Style = StrongAccent;
                 StyleExpr = true;
+                Visible = false;
                 ToolTip = 'Specifies the value of the Item Type field.';
             }
             field("E3 Delivery Terms"; Rec."E3 Delivery Terms")
@@ -18,12 +19,8 @@ pageextension 50009 "E3 HIS Purchase Order" extends "Purchase Order"
                 ApplicationArea = All;
                 Style = StrongAccent;
                 StyleExpr = true;
+                Visible = false;
                 ToolTip = 'Specifies the value of the Delivery Terms field.';
-            }
-            field("Terms & Conditions"; Rec."Terms & Conditions")
-            {
-                ApplicationArea = All;
-                ToolTip = 'Specifies the value of the Terms & Conditions field.';
             }
             field("Store Name"; Rec."Store Name")
             {
@@ -34,6 +31,17 @@ pageextension 50009 "E3 HIS Purchase Order" extends "Purchase Order"
             {
                 ApplicationArea = All;
                 ToolTip = 'Specifies the value of the Advance PO field';
+            }
+        }
+        addafter("Shipping and Payment")
+        {
+            group(SterlingAttributes)
+            {
+                field("Terms & Conditions"; Rec."Terms & Conditions")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the value of the Terms & Conditions field.';
+                }
             }
         }
         addbefore("No.")
@@ -53,6 +61,7 @@ pageextension 50009 "E3 HIS Purchase Order" extends "Purchase Order"
         }
 
     }
+
 
     actions
     {
