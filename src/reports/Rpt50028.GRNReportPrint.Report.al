@@ -1,7 +1,7 @@
 report 50028 "GRN Report Print"
 {
     DefaultLayout = RDLC;
-    RDLCLayout = './src/reports/Rpt50028.GRNReportPrint.rdlc';
+    RDLCLayout = './src/reports/Rpt50028.GRNReportPrint.rdl';
     Caption = 'Format - GRN';
 
     dataset
@@ -81,6 +81,9 @@ report 50028 "GRN Report Print"
             column(Createdby; userc."User Name")
             {
             }
+            column(ReceiptAmountInWords; ReceiptAmountInWords)
+            {
+            }
             dataitem("Purch. Rcpt. Line"; "Purch. Rcpt. Line")
             {
                 DataItemLink = "Document No." = FIELD("No.");
@@ -129,30 +132,15 @@ report 50028 "GRN Report Print"
                 }
                 trigger OnAfterGetRecord()
                 begin
-                    LineGST := 0;
-                    GSTPer := 0;
-                    GSTGroupCode := '';
-                    EvlDecimal := 0;
-
-                    if ("Purch. Rcpt. Header"."Currency Code" = 'INR') or ("Purch. Rcpt. Header"."Currency Code" = '') then begin
-                        GSTGroupCode := "Purch. Rcpt. Line"."GST Group Code";
-                        if (StrLen(GSTGroupCode) < 3) then
-                            GSTGroupCode := GSTGroupCode
-                        else
-                            GSTGroupCode := CopyStr(GSTGroupCode, 1, 2);
-
-                        if (GSTGroupCode <> '') then
-                            Evaluate(EvlDecimal, GSTGroupCode);
-
-                        GSTPer := EvlDecimal;
-                        LineGST := ("Purch. Rcpt. Line"."Unit Cost" * "Purch. Rcpt. Line".Quantity * GSTPer) / 100;
-                    end else begin
-                        LineGST := 0;
-                        GSTPer := 0;
-                    end;
+                    LineGST := CalculateLineGST("Purch. Rcpt. Line", "Purch. Rcpt. Header"."Currency Code");
                 end;
 
             }
+
+            trigger OnPreDataItem()
+            begin
+                ReceiptAmountInWords := GetReceiptAmountInWords("Purch. Rcpt. Header");
+            end;
 
             trigger OnAfterGetRecord()
             begin
@@ -236,6 +224,49 @@ report 50028 "GRN Report Print"
         COMPANNo := CompanyInformation."P.A.N. No.";
     end;
 
+    local procedure GetReceiptAmountInWords(var FilteredReceiptHeader: Record "Purch. Rcpt. Header"): Text
+    var
+        ReceiptHeader: Record "Purch. Rcpt. Header";
+        ReceiptLine: Record "Purch. Rcpt. Line";
+        CheckReport: Report "Check Report";
+        AmountWords: array[2] of Text;
+        CurrencyCode: Code[10];
+        ReceiptTotal: Decimal;
+    begin
+        ReceiptHeader.CopyFilters(FilteredReceiptHeader);
+        if not ReceiptHeader.FindSet() then
+            exit('');
+
+        CurrencyCode := ReceiptHeader."Currency Code";
+        repeat
+            ReceiptLine.SetRange("Document No.", ReceiptHeader."No.");
+            if ReceiptLine.FindSet() then
+                repeat
+                    ReceiptTotal += ReceiptLine.Quantity * ReceiptLine."Unit Cost" +
+                        CalculateLineGST(ReceiptLine, ReceiptHeader."Currency Code");
+                until ReceiptLine.Next() = 0;
+        until ReceiptHeader.Next() = 0;
+
+        CheckReport.InitTextVariable();
+        CheckReport.FormatNoText(AmountWords, Round(ReceiptTotal, 0.01), CurrencyCode);
+        exit(DelChr(AmountWords[1] + ' ' + AmountWords[2], '<>', ' '));
+    end;
+
+    local procedure CalculateLineGST(ReceiptLine: Record "Purch. Rcpt. Line"; CurrencyCode: Code[10]): Decimal
+    var
+        GSTPercentage: Decimal;
+    begin
+        if (CurrencyCode <> '') and (CurrencyCode <> 'INR') then
+            exit(0);
+
+        if ReceiptLine."GST Group Code" = '' then
+            exit(0);
+
+        Evaluate(GSTPercentage, CopyStr(ReceiptLine."GST Group Code", 1, 2));
+        exit(ReceiptLine."Unit Cost" * ReceiptLine.Quantity * GSTPercentage / 100);
+    end;
+
+
     var
         CompanyInformation: Record 79;
         CompName: Text;
@@ -267,6 +298,7 @@ report 50028 "GRN Report Print"
         LocationWebsite: Text[200];
         LocationAdd: Code[200];
         RecCompanyName: Code[100];
+        ReceiptAmountInWords: Text;
 
 }
 

@@ -137,6 +137,11 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
             Caption = 'Voucher Type Name';
             DataClassification = CustomerContent;
         }
+        field(50013; "Terms & Conditions"; Text[1000])
+        {
+            Caption = 'Terms & Conditions';
+            DataClassification = CustomerContent;
+        }
 
     }
     trigger OnInsert()

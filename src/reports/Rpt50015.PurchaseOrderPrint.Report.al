@@ -133,6 +133,9 @@ report 50015 "Purchase Order Print"
             column(DelTerms; PurchaseHeader."E3 Delivery Terms")
             {
             }
+            column(TermsAndConditionHdr; PurchaseHeader."Terms & Conditions")
+            {
+            }
             column(SupplierPANNo; SupplierPANNo)
             {
             }

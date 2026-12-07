@@ -11,7 +11,7 @@
       <am:Name>MSRB</am:Name>
       <am:Version>15.1.30001.02</am:Version>
     </am:UpdatedBy>
-    <am:LastModifiedTimestamp>2026-10-15T12:23:30.7491715Z</am:LastModifiedTimestamp>
+    <am:LastModifiedTimestamp>2026-12-07T04:21:53.9689493Z</am:LastModifiedTimestamp>
   </am:AuthoringMetadata>
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -2536,7 +2536,31 @@
                             <Paragraph>
                               <TextRuns>
                                 <TextRun>
-                                  <Value xml:space="preserve">                                                                                                                              </Value>
+                                  <Value>Amount In Word : </Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                                <TextRun>
+                                  <Value xml:space="preserve"> </Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Normal</FontWeight>
+                                  </Style>
+                                </TextRun>
+                                <TextRun>
+                                  <Value>=Fields!ReceiptAmountInWords.Value</Value>
+                                  <Style>
+                                    <FontFamily>Segoe UI</FontFamily>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Normal</FontWeight>
+                                  </Style>
+                                </TextRun>
+                                <TextRun>
+                                  <Value xml:space="preserve">                                                                                                             </Value>
                                   <Style>
                                     <FontFamily>Segoe UI</FontFamily>
                                     <FontSize>8pt</FontSize>
@@ -2922,7 +2946,7 @@
             <Top>2.23263in</Top>
             <Left>0.02778in</Left>
             <Height>2in</Height>
-            <Width>7.5868in</Width>
+            <Width>7.58679in</Width>
             <ZIndex>27</ZIndex>
             <Style>
               <Border>
@@ -3071,6 +3095,9 @@ End Function
         </Field>
         <Field Name="Createdby">
           <DataField>Createdby</DataField>
+        </Field>
+        <Field Name="ReceiptAmountInWords">
+          <DataField>ReceiptAmountInWords</DataField>
         </Field>
         <Field Name="ItemNo">
           <DataField>ItemNo</DataField>

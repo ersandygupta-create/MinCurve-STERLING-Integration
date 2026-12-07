@@ -20,6 +20,11 @@ pageextension 50009 "E3 HIS Purchase Order" extends "Purchase Order"
                 StyleExpr = true;
                 ToolTip = 'Specifies the value of the Delivery Terms field.';
             }
+            field("Terms & Conditions"; Rec."Terms & Conditions")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Specifies the value of the Terms & Conditions field.';
+            }
             field("Store Name"; Rec."Store Name")
             {
                 ApplicationArea = All;
