@@ -1,9 +1,10 @@
-using System.Automation;
-
 table 50055 "E3 Budget Header"
 {
     Caption = 'Budget Header';
     DataClassification = CustomerContent;
+
+    DrillDownPageId = "E3 Budget List";
+    LookupPageId = "E3 Budget List";
 
     fields
     {
@@ -23,6 +24,7 @@ table 50055 "E3 Budget Header"
         {
             Caption = 'Financial Year';
             DataClassification = CustomerContent;
+
             trigger OnValidate()
             begin
                 UpdateWeekDates();
@@ -32,6 +34,8 @@ table 50055 "E3 Budget Header"
         {
             Caption = 'Week No.';
             DataClassification = CustomerContent;
+            MinValue = 0;
+
             trigger OnValidate()
             begin
                 UpdateWeekDates();
@@ -52,9 +56,11 @@ table 50055 "E3 Budget Header"
             DataClassification = CustomerContent;
             Caption = 'Release Date (Saturday)';
         }
-        field(8; Status; Enum "Approval Status")
+        field(8; Status; Enum "E3 Approval Status")
         {
             Caption = 'Status';
+            InitValue = Open;
+            Editable = false;
             DataClassification = CustomerContent;
         }
         field(9; "Total Budget"; Decimal)
@@ -83,7 +89,19 @@ table 50055 "E3 Budget Header"
             Caption = 'No. Series';
             DataClassification = CustomerContent;
             Editable = false;
-            //TableRelation = "No. Series";
+            TableRelation = "No. Series";
+        }
+        field(13; "Posted At"; DateTime)
+        {
+            Caption = 'Posted At';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(14; "Posted By"; Code[50])
+        {
+            Caption = 'Posted By';
+            DataClassification = EndUserIdentifiableInformation;
+            Editable = false;
         }
 
     }
@@ -116,6 +134,8 @@ table 50055 "E3 Budget Header"
 
     trigger OnModify()
     begin
+        if Status = xRec.Status then
+            CheckDraft();
         TestField("Document No.");
         if "Document No." <> xRec."Document No." then
             CheckNoLines(xRec."Document No.");
@@ -123,7 +143,17 @@ table 50055 "E3 Budget Header"
 
     trigger OnDelete()
     begin
+        CheckDraft();
         CheckNoLines("Document No.");
+    end;
+
+    procedure CheckDraft()
+    var
+        BudgetApproval: Codeunit "E3 Budget Approval Mgmt.";
+        BudgetLockedErr: Label 'Budget %1 cannot be edited while its status is %2.', Comment = '%1 = budget document number, %2 = status';
+    begin
+        if not BudgetApproval.IsDraft(Rec) then
+            Error(BudgetLockedErr, "Document No.", Status);
     end;
 
     procedure AssistEdit(OldBudgetHeader: Record "E3 Budget Header"): Boolean
@@ -151,16 +181,6 @@ table 50055 "E3 Budget Header"
         end;
 
         exit(false);
-    end;
-
-    local procedure CheckNoLines(DocumentNo: Code[20])
-    var
-        BudgetLine: Record "E3 Budget Line";
-        BudgetLinesExistErr: Label 'Budget %1 has budget lines.', Comment = '%1 = budget document number';
-    begin
-        BudgetLine.SetRange("Document No.", DocumentNo);
-        if not BudgetLine.IsEmpty() then
-            Error(BudgetLinesExistErr, DocumentNo);
     end;
 
     local procedure UpdateWeekDates()
@@ -206,4 +226,15 @@ table 50055 "E3 Budget Header"
         "Release Date" := "Week Start" - ((Date2DWY("Week Start", 1) + 1) mod 7);
     end;
 
+    local procedure CheckNoLines(DocumentNo: Code[20])
+    var
+        BudgetLine: Record "E3 Budget Line";
+        BudgetLinesExistErr: Label 'Budget %1 has budget lines.', Comment = '%1 = budget document number';
+    begin
+        BudgetLine.SetRange("Document No.", DocumentNo);
+        if not BudgetLine.IsEmpty() then
+            Error(BudgetLinesExistErr, DocumentNo);
+    end;
 }
+
+

@@ -52,7 +52,10 @@ tableextension 50027 "E3 Uset Setup Ext" extends "User Setup"
             Caption = 'Short Close Indent';
             DataClassification = CustomerContent;
         }
-
-
+        field(50010; "Purchase VendorCode Name Edit"; Boolean)
+        {
+            Caption = 'Purchase VendorCode and Name Editable';
+            DataClassification = CustomerContent;
+        }
     }
 }

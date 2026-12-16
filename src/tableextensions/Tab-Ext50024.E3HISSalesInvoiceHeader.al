@@ -67,5 +67,15 @@ tableextension 50024 "E3 HIS Sales Invoice Header" extends "Sales Invoice Header
             DataClassification = CustomerContent;
             Caption = 'Payer Name';
         }
+        field(60000; "IRN Status"; Option)
+        {
+            Caption = 'IRN Status';
+            FieldClass = FlowField;
+            CalcFormula = lookup("E3 e-Invoice Log"."IRN Status" where("Document Type" = const(Invoice),
+                                                                     "Document No." = field("No.")));
+            OptionMembers = Pending,Generated,Cancelled;
+            OptionCaption = 'Pending,Generated,Cancelled';
+            Editable = false;
+        }
     }
 }

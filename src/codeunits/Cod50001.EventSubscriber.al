@@ -443,5 +443,38 @@ codeunit 50001 "E3 HIS Event Subscriber"
 
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnBeforePurchRcptHeaderInsert', '', false, false)]
+    local procedure OnBeforePurchRcptHeaderInsert(var PurchRcptHeader: Record "Purch. Rcpt. Header"; var PurchaseHeader: Record "Purchase Header"; CommitIsSupressed: Boolean)
+    begin
+        PurchRcptHeader."Vendor Invoice No." := PurchaseHeader."Vendor Invoice No.";
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post (Yes/No)",
+                     'OnBeforeSelectPostOrderOption', '', false, false)]
+    local procedure SelectReceiveOnly(
+        var PurchaseHeader: Record "Purchase Header";
+        DefaultOption: Integer;
+        var Result: Boolean;
+        var IsHandled: Boolean)
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        ReceiveOptionLbl: Label 'Receive';
+    begin
+        if IsHandled then
+            exit;
+
+        PurchasesPayablesSetup.Get();
+        if PurchasesPayablesSetup."Allow Purchase Order Invoicing" then
+            exit;
+
+        IsHandled := true;
+        Result := Dialog.StrMenu(ReceiveOptionLbl, 1) = 1;
+        if not Result then
+            exit;
+
+        PurchaseHeader.Receive := true;
+        PurchaseHeader.Invoice := false;
+    end;
+
 
 }

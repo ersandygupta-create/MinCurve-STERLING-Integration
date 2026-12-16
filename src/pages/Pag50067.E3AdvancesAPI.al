@@ -109,6 +109,10 @@ page 50067 "E3 Advances API"
                 {
                     Caption = 'Sponsor Name';
                 }
+                field(payorCode; Rec."Payor Code")
+                {
+                    Caption = 'Payor Code';
+                }
                 field(payerName; Rec."Payer Name")
                 {
                     Caption = 'Payer Name';

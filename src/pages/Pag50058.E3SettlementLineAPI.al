@@ -86,6 +86,10 @@ page 50058 "E3 Settlement Line API"
                 {
                     Caption = 'Handling Charges';
                 }
+                field(receiptNo; Rec."Receipt No.")
+                {
+                    Caption = 'Receipt No.';
+                }
             }
         }
     }

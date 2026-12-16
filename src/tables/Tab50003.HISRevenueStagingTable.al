@@ -324,6 +324,11 @@ table 50003 "E3 HIS Revenue Staging Table"
             Caption = 'Batch No.';
             DataClassification = CustomerContent;
         }
+        field(115; "Payor Code"; Code[20])
+        {
+            Caption = 'Payor Code';
+            DataClassification = CustomerContent;
+        }
     }
     keys
     {

@@ -3,6 +3,19 @@ pageextension 50009 "E3 HIS Purchase Order" extends "Purchase Order"
     layout
 
     {
+        modify("Buy-from Vendor No.")
+        {
+            Editable = CanEditPurchaseVendor or (Rec."Buy-from Vendor No." = '');
+        }
+        modify("Buy-from Vendor Name")
+        {
+            Editable = CanEditPurchaseVendor or (Rec."Buy-from Vendor Name" = '');
+        }
+        modify("No.")
+        {
+            Editable = CanEditPurchaseVendor or (Rec."No." = '');
+        }
+
         addlast(General)
         {
 
@@ -32,6 +45,12 @@ pageextension 50009 "E3 HIS Purchase Order" extends "Purchase Order"
                 ApplicationArea = All;
                 ToolTip = 'Specifies the value of the Advance PO field';
             }
+            field("Advance PO Count"; Rec."Advance PO Count")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Count of Advance Document created against this PO.';
+            }
+
         }
         addafter("Shipping and Payment")
         {
@@ -93,10 +112,18 @@ pageextension 50009 "E3 HIS Purchase Order" extends "Purchase Order"
 
             }
         }
-
-
     }
+    trigger OnOpenPage()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        UserSetup.Get(UserId());
+        CanEditPurchaseVendor := UserSetup."Purchase VendorCode Name Edit";
+
+    end;
+
     var
         recPurchHdr: Record "Purchase Header";
+        CanEditPurchaseVendor: Boolean;
 
 }

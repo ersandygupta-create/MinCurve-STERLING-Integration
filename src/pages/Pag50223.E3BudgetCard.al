@@ -13,6 +13,7 @@ page 50223 "E3 Budget Card"
             group(General)
             {
                 Caption = 'General';
+                Editable = BudgetEditable;
 
                 field("Entry No."; Rec."Entry No.")
                 {
@@ -57,7 +58,16 @@ page 50223 "E3 Budget Card"
                 }
                 field("Status"; Rec."Status")
                 {
-                    ToolTip = 'Specifies the approval status of the budget.';
+                    Editable = false;
+                    ToolTip = 'Specifies the current status of the budget.';
+                }
+                field("Posted At"; Rec."Posted At")
+                {
+                    ToolTip = 'Specifies when the budget was posted.';
+                }
+                field("Posted By"; Rec."Posted By")
+                {
+                    ToolTip = 'Specifies who posted the budget.';
                 }
             }
             part(BudgetLines; "E3 Budget Lines")
@@ -65,6 +75,7 @@ page 50223 "E3 Budget Card"
                 Caption = 'Budget Lines';
                 SubPageLink = "Document No." = field("Document No.");
                 UpdatePropagation = Both;
+                Editable = BudgetEditable;
             }
             group(Totals)
             {
@@ -85,4 +96,82 @@ page 50223 "E3 Budget Card"
             }
         }
     }
+
+    actions
+    {
+        area(Processing)
+        {
+            group(RequestApproval)
+            {
+                Caption = 'Request Approval';
+                Image = Approval;
+
+                action(SendApproval)
+                {
+                    Caption = 'Send Approval Request';
+                    Image = SendApprovalRequest;
+                    Enabled = BudgetEditable;
+                    Promoted = true;
+                    PromotedCategory = Process;
+                    PromotedOnly = true;
+                    ToolTip = 'Sends the budget to the approvers configured in the Budget Approval Workflow.';
+
+                    trigger OnAction()
+                    begin
+                        CurrPage.SaveRecord();
+                        BudgetApproval.SendApprovalRequest(Rec);
+                        Rec.Get(Rec."Entry No.");
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(CancelApproval)
+                {
+                    Caption = 'Cancel Approval Request';
+                    Image = CancelApprovalRequest;
+                    Enabled = BudgetPendingApproval;
+                    Promoted = true;
+                    PromotedCategory = Process;
+                    PromotedOnly = true;
+                    ToolTip = 'Cancels the current approval request and reopens the budget.';
+
+                    trigger OnAction()
+                    begin
+                        BudgetApproval.CancelApprovalRequest(Rec);
+                        Rec.Get(Rec."Entry No.");
+                        CurrPage.Update(false);
+                    end;
+                }
+                action(ApprovalEntries)
+                {
+                    Caption = 'Approval Entries';
+                    Image = Approvals;
+                    Promoted = true;
+                    PromotedCategory = Process;
+                    PromotedOnly = true;
+                    Enabled = Rec."Entry No." <> 0;
+                    ToolTip = 'Shows the approval entries for this budget.';
+
+                    trigger OnAction()
+                    var
+                        ApprovalEntry: Record "Approval Entry";
+                    begin
+                        ApprovalEntry.SetRange("Table ID", Database::"E3 Budget Header");
+                        ApprovalEntry.SetRange("Record ID to Approve", Rec.RecordId());
+                        Page.Run(Page::"Approval Entries", ApprovalEntry);
+                    end;
+                }
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        BudgetEditable := BudgetApproval.IsDraft(Rec);
+        BudgetPendingApproval := Rec.Status = Rec.Status::"Pending Approval";
+    end;
+
+    var
+        BudgetApproval: Codeunit "E3 Budget Approval Mgmt.";
+        BudgetEditable: Boolean;
+        BudgetPendingApproval: Boolean;
 }

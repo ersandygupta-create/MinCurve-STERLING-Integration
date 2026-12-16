@@ -37,6 +37,26 @@ tableextension 50006 "E3 HIS Purch. Rcpt. Header" extends "Purch. Rcpt. Header"
             Caption = 'Voucher Type Name';
             DataClassification = CustomerContent;
         }
-
+        field(50013; "Terms & Conditions"; Text[1000])
+        {
+            Caption = 'Terms & Conditions';
+            DataClassification = CustomerContent;
+        }
+        field(50014; "Capex Order"; boolean)
+        {
+            Caption = 'Capex Order';
+            DataClassification = CustomerContent;
+        }
+        field(70000; "Vendor Invoice No."; Text[35])
+        {
+            Caption = 'Vendor Invoice No';
+            DataClassification = ToBeClassified;
+        }
+        field(70001; "Capitalization Lines Created"; Boolean)
+        {
+            Caption = 'Capitalization Lines Created';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
     }
 }

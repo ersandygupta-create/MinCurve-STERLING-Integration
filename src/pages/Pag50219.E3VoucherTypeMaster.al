@@ -27,6 +27,11 @@ page 50219 "E3 Voucher Type List"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the voucher entry type.';
                 }
+                field("Capex Order"; Rec."Capex Order")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies whether the voucher type is for a Capex order.';
+                }
                 field("Order Nos."; Rec."Order Nos.")
                 {
                     ApplicationArea = All;
@@ -52,7 +57,23 @@ page 50219 "E3 Voucher Type List"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the responsibility center.';
                 }
+                field("Advance Document Nos."; Rec."Advance Document Nos.")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the advance document number series.';
+                }
             }
         }
     }
+    trigger OnOpenPage()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if UserSetup.Get(UserId) then
+            if UserSetup."Purchase Resp. Ctr. Filter" <> '' then
+                Rec.SetFilter(
+                    "Responsibility Center",
+                    UserSetup."Purchase Resp. Ctr. Filter");
+    end;
+
 }

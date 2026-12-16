@@ -125,6 +125,11 @@ table 50048 "E3 Settlement Line"
             Caption = 'Handling Charges';
             DataClassification = CustomerContent;
         }
+        field(22; "Receipt No."; Code[30])
+        {
+            Caption = 'Receipt No.';
+            DataClassification = CustomerContent;
+        }
     }
 
     keys

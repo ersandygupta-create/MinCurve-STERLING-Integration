@@ -206,6 +206,19 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                             ToolTip = 'Executes the Allow Posting Date action.';
                         }
                     }
+                    group("MindCurve E-Invoice")
+                    {
+                        Caption = 'MindCurve E-Invoice';
+                        action("E-Invoice")
+                        {
+                            ApplicationArea = Basic, Suite;
+                            Caption = 'E-Invoice';
+                            Image = Setup;
+                            RunObject = Page "E3 E-Invoice Setup";
+                            RunPageMode = Create;
+                            ToolTip = 'Executes the E-Invoice Details.';
+                        }
+                    }
                 }
                 group("E3 HIS Masters")
                 {
@@ -907,6 +920,30 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                 Caption = 'Finance Budget';
                 RunObject = page "E3 Budget List";
                 ToolTip = 'Open the list of weekly finance budgets.';
+            }
+        }
+        addbefore(Action39)
+        {
+            group("E3 Asset Management")
+            {
+                Caption = 'Asset Management';
+
+                action("E3 Open Asset Groups")
+                {
+                    AccessByPermission = tabledata "E3 Asset Group Header" = R;
+                    ApplicationArea = All;
+                    Caption = 'Asset Groups';
+                    RunObject = page "E3 Asset Group List";
+                    ToolTip = 'Open the list of asset groups.';
+                }
+                action("E3 Open Capitalization Lines")
+                {
+                    AccessByPermission = tabledata "E3 Capitalization Line" = R;
+                    ApplicationArea = All;
+                    Caption = 'Capitalization Lines';
+                    RunObject = page "E3 Capitalization Lines";
+                    ToolTip = 'Open the list of capitalization lines.';
+                }
             }
         }
         addbefore(Action39)

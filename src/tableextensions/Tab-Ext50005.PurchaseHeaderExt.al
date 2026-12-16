@@ -12,7 +12,6 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
             Caption = 'Work Order Type';
             DataClassification = CustomerContent;
         }
-
         field(50002; "E3 Item Type"; Enum "E3 HIS Item Type")
         {
             Caption = 'Item Type';
@@ -32,10 +31,13 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
         {
             DataClassification = CustomerContent;
             Caption = 'Advance PO';
+
             TableRelation = "Vendor Adv. Pay. Ag. PO" where("Vendor Code" = field("Buy-from Vendor No."));
             trigger OnLookup()
             var
                 AdvancedPO: Record "Vendor Adv. Pay. Ag. PO";
+                VoucherType: Record "E3 Voucher Type Master";
+                NoSeries: Codeunit "No. Series";
             begin
                 // Check if Advance PO already exists for this Purchase Order
                 AdvancedPO.Reset();
@@ -49,6 +51,12 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
                     AdvancedPO."Purchase Order No." := Rec."No.";
                     AdvancedPO."Vendor Code" := Rec."Buy-from Vendor No.";
                     AdvancedPO."Vendor Name" := Rec."Buy-from Vendor Name";
+                    AdvancedPO."PO Date" := Rec."Order Date";
+                    VoucherType.Reset();
+                    VoucherType.SetRange(Code, Rec."Voucher Type");
+                    if VoucherType.FindFirst() then
+                        if AdvancedPO."Document No" = '' then
+                            AdvancedPO."Document No" := NoSeries.GetNextNo(VoucherType."Advance Document Nos.", WorkDate(), true);
                     AdvancedPO.Insert(true);
                 end;
 
@@ -61,7 +69,9 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
                 // Open existing/new record
                 Page.Run(Page::"Vendor Advance Pay. Against PO", AdvancedPO);
             end;
+
         }
+
         field(50007; "Purchase Narration"; Text[160])
         {
             Caption = 'Purchase Narration';
@@ -97,6 +107,8 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
 
                 VoucherType.Get("Voucher Type");
                 "Voucher Type Name" := VoucherType.Description;
+                "Capex Order" := VoucherType."Capex Order";
+                Validate("Responsibility Center", VoucherType."Responsibility Center");
 
                 case "Document Type" of
                     "Document Type"::Order:
@@ -142,6 +154,31 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
             Caption = 'Terms & Conditions';
             DataClassification = CustomerContent;
         }
+        field(50014; "Capex Order"; boolean)
+        {
+            Caption = 'Capex Order';
+            DataClassification = CustomerContent;
+            trigger OnValidate()
+            var
+                PurchaseLine: Record "Purchase Line";
+            begin
+                if ("Document Type" <> "Document Type"::Order) or not "Capex Order" then
+                    exit;
+
+                PurchaseLine.SetRange("Document Type", "Document Type");
+                PurchaseLine.SetRange("Document No.", "No.");
+                PurchaseLine.SetFilter(Type, '<>%1', PurchaseLine.Type::Item);
+                if PurchaseLine.FindFirst() then
+                    PurchaseLine.TestField(Type, PurchaseLine.Type::Item);
+            end;
+        }
+        field(50015; "Advance PO Count"; Integer)
+        {
+            Caption = 'Advance PO Count';
+            FieldClass = FlowField;
+            CalcFormula = count("Vendor Adv. Pay. Ag. PO" where("Purchase Order No." = field("No.")));
+        }
+
 
     }
     trigger OnInsert()

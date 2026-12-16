@@ -187,6 +187,10 @@ page 50065 "E3 GRN Lines API"
                 {
                     Caption = 'Item Category Name';
                 }
+                field(creditType; Rec."Credit Type")
+                {
+                    Caption = 'Credit Type';
+                }
             }
         }
     }

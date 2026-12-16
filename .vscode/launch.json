@@ -6,7 +6,7 @@
             "request": "launch",
             "type": "al",
             "environmentType": "Sandbox",
-            "environmentName": "SB25082026",
+            "environmentName": "Replica",
             "startupObjectId": 22,
             "startupObjectType": "Page",
             "breakOnError": "All",

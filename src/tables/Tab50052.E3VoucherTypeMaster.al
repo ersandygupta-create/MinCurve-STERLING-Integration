@@ -52,7 +52,17 @@ table 50052 "E3 Voucher Type Master"
             DataClassification = CustomerContent;
             TableRelation = "No. Series";
         }
-
+        field(9; "Capex Order"; boolean)
+        {
+            Caption = 'Capex Order';
+            DataClassification = CustomerContent;
+        }
+        field(10; "Advance Document Nos."; Code[20])
+        {
+            Caption = 'Advance Document Nos.';
+            DataClassification = CustomerContent;
+            TableRelation = "No. Series";
+        }
 
     }
 

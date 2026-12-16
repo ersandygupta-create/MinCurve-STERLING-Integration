@@ -129,6 +129,12 @@ page 50215 "E3 Settlement Subpage"
                     Caption = 'Handling Charges';
                     ToolTip = 'Specifies the handling charges.';
                 }
+                field("Receipt No."; Rec."Receipt No.")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Receipt No.';
+                    ToolTip = 'Specifies the receipt number.';
+                }
             }
         }
     }

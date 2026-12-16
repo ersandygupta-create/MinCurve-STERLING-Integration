@@ -120,7 +120,24 @@ table 50056 "E3 Budget Line"
 
     trigger OnModify()
     begin
+        if "Document No." <> xRec."Document No." then
+            CheckBudgetDraft(xRec."Document No.");
         UpdateLine();
+    end;
+
+    trigger OnDelete()
+    begin
+        CheckBudgetDraft("Document No.");
+    end;
+
+    local procedure CheckBudgetDraft(DocumentNo: Code[20])
+    var
+        BudgetHeader: Record "E3 Budget Header";
+    begin
+        BudgetHeader.LockTable();
+        BudgetHeader.SetRange("Document No.", DocumentNo);
+        if BudgetHeader.FindFirst() then
+            BudgetHeader.CheckDraft();
     end;
 
     local procedure UpdateLine()
@@ -131,6 +148,7 @@ table 50056 "E3 Budget Line"
         TestField("Document No.");
         TestField("Unit Code");
         Validate("Document No.");
+        CheckBudgetDraft("Document No.");
         BudgetLine.LockTable();
         BudgetLine.SetRange("Document No.", "Document No.");
         BudgetLine.SetRange("Unit Code", "Unit Code");
@@ -159,3 +177,5 @@ table 50056 "E3 Budget Line"
             "Check" := OkayLbl;
     end;
 }
+
+
