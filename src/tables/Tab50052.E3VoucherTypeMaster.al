@@ -63,6 +63,12 @@ table 50052 "E3 Voucher Type Master"
             DataClassification = CustomerContent;
             TableRelation = "No. Series";
         }
+        field(11; "Finance Doc. No."; Code[20])
+        {
+            Caption = 'Finance Doc. No.';
+            DataClassification = CustomerContent;
+            TableRelation = "No. Series".Code;
+        }
 
     }
 

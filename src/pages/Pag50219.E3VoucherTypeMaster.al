@@ -62,6 +62,10 @@ page 50219 "E3 Voucher Type List"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the advance document number series.';
                 }
+                field("Finance Doc. No."; Rec."Finance Doc. No.")
+                {
+                    ApplicationArea = all;
+                }
             }
         }
     }

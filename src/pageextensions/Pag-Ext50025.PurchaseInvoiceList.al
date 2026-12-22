@@ -24,7 +24,7 @@ pageextension 50025 "E3 Purchase Invoice" extends 9308
                 var
                     PurchaseHeader: Record "Purchase Header";
                     NoSeriesMgt: Codeunit "No. Series";
-                    VoucherType: Record "E3 Voucher Type";
+                    VoucherType: Record 50052;
                     NewDocNo: Code[20];
                     SelectedCount: Integer;
                     FirstVoucherType: Code[20];

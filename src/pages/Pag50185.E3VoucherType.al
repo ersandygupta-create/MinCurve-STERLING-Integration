@@ -21,10 +21,7 @@ page 50185 "E3 Voucher Types"
                 {
                     ApplicationArea = BasicEU, BasicNO;
                 }
-                field("Finance Doc. No."; Rec."Finance Doc. No.")
-                {
-                    ApplicationArea = all;
-                }
+
             }
         }
     }

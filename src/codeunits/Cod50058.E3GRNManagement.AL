@@ -118,8 +118,8 @@ codeunit 50058 "E3 GRN Invoice Management"
             // PurchLine."Line No." := PurchLine.GetNextPurchLineNo(PurchHeader);
 
             // Copy base fields from the PO line first, then re-validate key fields
-            PurchLine.Type := PurchLineRec.Type;
-            PurchLine.Validate("No.", PurchLineRec."No.");
+            PurchLine.Type := PurchLine.Type::"Fixed Asset";
+            PurchLine.Validate("No.", PONoLines."Reference Asset No.");
             PurchLine."Variant Code" := PurchLineRec."Variant Code";
             PurchLine.Description := PurchLineRec.Description;
             PurchLine."Description 2" := PurchLineRec."Description 2";
