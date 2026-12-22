@@ -254,6 +254,27 @@ table 50059 "E3 Capitalization Line"
             Caption = 'Depreciation Years';
             MinValue = 0;
         }
+        field(47; "PO No."; Code[20])
+        {
+            Caption = 'Purchase Order No.';
+
+        }
+        field(48; "Purchase Invoice Created"; Boolean)
+        {
+            Caption = 'Purchase Invoice Created';
+            InitValue = false;
+        }
+        field(49; "PO Line No."; Integer)
+        {
+            Caption = 'Purchase Line No.';
+
+        }
+        field(50; "Purchase Invoice No."; Code[20])
+        {
+            Caption = 'Purchase Invoice No.';
+            TableRelation = "Purchase Header"."No." where("Document Type" = const(Invoice));
+            Editable = false;
+        }
 
     }
 

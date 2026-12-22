@@ -223,6 +223,12 @@ page 50229 "E3 Capitalization Lines"
                     Caption = 'Criticality Type';
                     ToolTip = 'Specifies the criticality type of the fixed asset.';
                 }
+                field("Purchase Invoice No."; Rec."Purchase Invoice No.")
+                {
+                    ApplicationArea = all;
+                    Caption = 'Purchase Invoice No.';
+                    ToolTip = 'Purchase Invoice No.';
+                }
             }
         }
     }
@@ -326,6 +332,31 @@ page 50229 "E3 Capitalization Lines"
                     CurrPage.SaveRecord();
                     Rec.SplitIntoUnits();
                     CurrPage.Update(false);
+                end;
+            }
+            action(CreateInvoicesForSelected)
+            {
+                ApplicationArea = All;
+                Caption = 'Create Invoices for Selected';
+                Image = Create;
+                Promoted = true;
+                PromotedCategory = Process;
+                ToolTip = 'Generates Purchase Invoices for the selected Posted Purchase Receipt records.';
+
+                trigger OnAction()
+                var
+                    CapatlizationLines: Record "E3 Capitalization Line";
+                    PurchRcptHeader2: Record "Purch. Rcpt. Header";
+                    GRNInvoiceMgmt: Codeunit "E3 GRN Invoice Management";
+                    FirstBUCode: Code[20];
+                begin
+                    CurrPage.SetSelectionFilter(CapatlizationLines);
+
+                    if not CapatlizationLines.FindSet() then
+                        Error('Please select at least one Capitalization Line.');
+
+                    // Create invoices after successful validation
+                    GRNInvoiceMgmt.CreateInvoicesFromSelectedReceipts(CapatlizationLines);
                 end;
             }
         }

@@ -178,6 +178,24 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
             FieldClass = FlowField;
             CalcFormula = count("Vendor Adv. Pay. Ag. PO" where("Purchase Order No." = field("No.")));
         }
+        field(81101; "Submit to Finance"; Boolean)
+        {
+            Editable = false;
+            Caption = 'Submit to Finance';
+            DataClassification = CustomerContent;
+        }
+        field(81102; "Receive Finance"; Boolean)
+        {
+            Editable = false;
+            Caption = 'Receive';
+            DataClassification = CustomerContent;
+        }
+        field(81103; "Submit Doc No."; code[20])
+        {
+            Editable = false;
+            Caption = 'Submit Doc. No.';
+            DataClassification = CustomerContent;
+        }
 
 
     }

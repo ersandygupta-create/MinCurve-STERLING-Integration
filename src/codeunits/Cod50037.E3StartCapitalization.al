@@ -60,6 +60,8 @@ codeunit 50037 "E3 Start Capitalization"
         CapitalizationLine."GRN Line No." := ReceiptLine."Line No.";
         CapitalizationLine."Receipt No." := ReceiptHeader."No.";
         CapitalizationLine."Item No." := ReceiptLine."No.";
+        CapitalizationLine."PO Line No." := ReceiptLine."Order Line No.";
+        CapitalizationLine."PO No." := ReceiptLine."Order No.";
         CapitalizationLine.Description := ReceiptLine.Description;
         CapitalizationLine.Quantity := ReceiptLine.Quantity;
         CapitalizationLine."Unit of Measure Code" := ReceiptLine."Unit of Measure Code";
