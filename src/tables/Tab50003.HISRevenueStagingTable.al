@@ -66,6 +66,10 @@ table 50003 "E3 HIS Revenue Staging Table"
             IF ("Account Type" = CONST(Employee)) Employee;
             ValidateTableRelation = false;
             DataClassification = CustomerContent;
+            trigger OnValidate()
+            begin
+                GetHISIntegrationCollectionHeader();
+            end;
         }
         field(10; "External Document No."; Code[30])
         {
@@ -315,26 +319,40 @@ table 50003 "E3 HIS Revenue Staging Table"
             Caption = 'Bank Name';
             DataClassification = CustomerContent;
         }
-        field(114; "Response Status"; Text[100])
+        field(114; "Batch No."; Code[20])
         {
-            Caption = 'Response Status';
+            Caption = 'Batch No.';
             DataClassification = CustomerContent;
         }
-        field(115; "Response Message"; Text[100])
+        field(115; "Payor Code"; Code[20])
         {
-            Caption = 'Response Message';
+            Caption = 'Payor Code';
             DataClassification = CustomerContent;
         }
     }
     keys
     {
-        key(PK; "Entry No.")
+        key(PK; "Entry No.", "Validation HIS Key")
         {
             Clustered = true;
         }
     }
-    trigger OnModify()
+    local procedure GetHISIntegrationCollectionHeader()
     begin
-        "Response Message" := '';
+        IF
+            ("Batch No." <> CollectionHeader."Batch No.") THEN BEGIN
+            CollectionHeader.Reset();
+            CollectionHeader.SetRange("Batch No.", "Batch No.");
+            CollectionHeader.FindFirst();
+        END;
     end;
+
+    trigger OnInsert()
+    BEGIN
+        GetHISIntegrationCollectionHeader();
+    END;
+
+
+    var
+        CollectionHeader: Record "E3 Collection Header";
 }

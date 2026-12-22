@@ -2,7 +2,6 @@ report 50038 "E3 UTR No. Update"
 {
     UsageCategory = ReportsAndAnalysis;
     ApplicationArea = All;
-    DefaultRenderingLayout = LayoutName;
     ProcessingOnly = true;
     Permissions = tabledata 271 = RIDM;
 
@@ -49,15 +48,6 @@ report 50038 "E3 UTR No. Update"
             {
 
             }
-        }
-    }
-
-    rendering
-    {
-        layout(LayoutName)
-        {
-            Type = Excel;
-            LayoutFile = 'mySpreadsheet.xlsx';
         }
     }
 

@@ -60,6 +60,15 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                             RunPageMode = Create;
                             ToolTip = 'Executes the Revenue Setup action.';
                         }
+                        action("E3 Revenue Disc Setup")
+                        {
+                            ApplicationArea = Basic, Suite;
+                            Caption = 'Revenue Discount Setup';
+                            Image = Setup;
+                            RunObject = Page "E3 HIS Revenue Disc Setup";
+                            RunPageMode = Create;
+                            ToolTip = 'Executes the Revenue Discount Setup action.';
+                        }
                         action("E3 Collection Setup")
                         {
                             ApplicationArea = Basic, Suite;
@@ -114,6 +123,25 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                             RunPageMode = Create;
                             ToolTip = 'Executes the Payment Advice E-Mail Setups action.';
                         }
+                        action("Terms & Conditions")
+                        {
+                            ApplicationArea = Basic, Suite;
+                            Caption = 'Order Terms & Conditions';
+                            Image = Setup;
+                            runObject = Page "E3 Order Terms & Conditions";
+                            runPageMode = Create;
+                            ToolTip = 'Manage the Terms & Conditions for this Purchase Order.';
+                        }
+                        action("PO Terms & Conditions")
+                        {
+                            ApplicationArea = Basic, Suite;
+                            Caption = 'PO Order Terms & Conditions';
+                            Image = Setup;
+                            runObject = Page "E3 PO Order Terms & Conditions";
+                            runPageMode = Create;
+                            ToolTip = 'Manage the PO Terms & Conditions for this Purchase Order.';
+                        }
+
                     }
                     group("E3 HIS Mapping")
                     {
@@ -155,6 +183,15 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                             RunPageMode = Create;
                             ToolTip = 'Executes the HIS Customer Mapping Setups action.';
                         }
+                        action("E3 Voucher Type Mapping")
+                        {
+                            ApplicationArea = Basic, Suite;
+                            Caption = 'Voucher Type Mapping';
+                            Image = Setup;
+                            RunObject = Page "E3 Voucher Type List";
+                            RunPageMode = Create;
+                            ToolTip = 'Executes the Voucher Type Mapping Setups action.';
+                        }
                     }
                     group("Allow Date")
                     {
@@ -167,6 +204,19 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                             RunObject = Page "Allow Posting Date";
                             RunPageMode = Create;
                             ToolTip = 'Executes the Allow Posting Date action.';
+                        }
+                    }
+                    group("MindCurve E-Invoice")
+                    {
+                        Caption = 'MindCurve E-Invoice';
+                        action("E-Invoice")
+                        {
+                            ApplicationArea = Basic, Suite;
+                            Caption = 'E-Invoice';
+                            Image = Setup;
+                            RunObject = Page "E3 E-Invoice Setup";
+                            RunPageMode = Create;
+                            ToolTip = 'Executes the E-Invoice Details.';
                         }
                     }
                 }
@@ -328,7 +378,7 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                         ApplicationArea = Basic, Suite;
                         Caption = 'Create Collection Entries';
                         Image = Archive;
-                        RunObject = Page "E3 HIS Revenue Stagging";
+                        RunObject = Page "E3 HIS Collection Header List";
                         RunPageMode = Create;
                         ToolTip = 'Create a new Collection Entries for Companies.';
                     }
@@ -382,18 +432,17 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                         ApplicationArea = Basic, Suite;
                         Caption = 'Create Consumption Entries';
                         Image = Archive;
-                        RunObject = Page "E3 HIS Consumption Entries";
+                        RunObject = Page "E3 HIS Consumption Header List";
                         RunPageMode = Create;
                         ToolTip = 'Create a new Consumption Entries for Companies.';
                     }
-
 
                     action("E3 Created HIS Consumption Ent.")
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Created Consumption Entries';
                         Image = Archive;
-                        RunObject = Page "E3 Posted HIS Cons. Entries";
+                        RunObject = Page "E3 Posted Cons. Header List";
                         RunPageMode = Create;
                         ToolTip = 'Executes the Created Consumption Entries action.';
                     }
@@ -524,21 +573,21 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
 
                     action("E3 Create HIS Settlement Entries")
                     {
-                        AccessByPermission = TableData "E3 HIS Settlement Staging" = IMD;
+                        AccessByPermission = TableData "E3 Settlement Header" = IMD;
                         ApplicationArea = Basic, Suite;
                         Caption = 'Settlement Entries';
                         Image = Archive;
-                        RunObject = Page "E3 HIS Settlement Stagging";
+                        RunObject = Page "E3 Settlement List";
                         RunPageMode = Create;
                         ToolTip = 'Create a new Settlement Entries for Companies.';
                     }
                     action("E3 Created HIS Settlement Entries")
                     {
-                        AccessByPermission = TableData "E3 HIS Settlement Staging" = IMD;
+                        AccessByPermission = TableData "E3 Settlement Header" = IMD;
                         ApplicationArea = Basic, Suite;
                         Caption = 'Created Settlement Entries';
                         Image = Archive;
-                        RunObject = Page "E3 Posted HIS Sett. Stagging";
+                        RunObject = Page "E3 Posted Settlement List";
                         RunPageMode = Create;
                         ToolTip = 'Check a new Posted Settlement Entries for Companies.';
                     }
@@ -862,129 +911,176 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                 }
             }
         }
+        addlast(Action39)
+        {
+            action("E3 Finance Budget")
+            {
+                AccessByPermission = tabledata "E3 Budget Header" = R;
+                ApplicationArea = All;
+                Caption = 'Finance Budget';
+                RunObject = page "E3 Budget List";
+                ToolTip = 'Open the list of weekly finance budgets.';
+            }
+        }
+        addbefore(Action39)
+        {
+            group("E3 Asset Management")
+            {
+                Caption = 'Asset Management';
+
+                action("E3 Open Asset Groups")
+                {
+                    AccessByPermission = tabledata "E3 Asset Group Header" = R;
+                    ApplicationArea = All;
+                    Caption = 'Asset Groups';
+                    RunObject = page "E3 Asset Group List";
+                    ToolTip = 'Open the list of asset groups.';
+                }
+                action("E3 Open Capitalization Lines")
+                {
+                    AccessByPermission = tabledata "E3 Capitalization Line" = R;
+                    ApplicationArea = All;
+                    Caption = 'Capitalization Lines';
+                    RunObject = page "E3 Capitalization Lines";
+                    ToolTip = 'Open the list of capitalization lines.';
+                }
+            }
+        }
         addbefore(Action39)
         {
             group("3E Bank Integration")
             {
                 Caption = 'Bank Integration';
-                group("Payment Process")
-                {
-                    Caption = 'Payment Process';
+                // group("Payment Process")
+                // {
+                //     Caption = 'Payment Process';
 
-                    action("VLE Payment Entry Selection")
+                action("VLE Payment Entry Selection")
+                {
+                    AccessByPermission = TableData "Vendor Ledger Entry" = IMD;
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Payment Entry Selection';
+                    Image = NewOrder;
+                    RunObject = Page "E3 Vendor Ledger Entries";
+                    RunPageMode = Create;
+                    ToolTip = 'Specify the Payment Entry Selection';
+                }
+                action("VLE Ready for Payment")
+                {
+                    AccessByPermission = TableData "Vendor Ledger Entry" = IMD;
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Ready for Payment Process';
+                    Image = NewOrder;
+                    RunObject = Page "E3 VLE Ready for Payment";
+                    RunPageMode = Create;
+                    ToolTip = 'Specify the VLE Ready for Payment';
+                }
+                action("Bank Process Data")
+                {
+                    AccessByPermission = TableData "E3 Bank Integration" = IMD;
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Bank Process Data';
+                    Image = NewOrder;
+                    RunObject = Page "E3 Exported BLE File";
+                    RunPageMode = Create;
+                    ToolTip = 'Specify the Exported BLE File';
+                }
+                group(Budget)
+                {
+                    Caption = 'Budget';
+                    action("E3 Open Budget List")
                     {
-                        AccessByPermission = TableData "Vendor Ledger Entry" = IMD;
-                        ApplicationArea = Basic, Suite;
-                        Caption = 'Payment Entry Selection';
-                        Image = NewOrder;
-                        RunObject = Page "E3 Vendor Ledger Entries";
-                        RunPageMode = Create;
-                        ToolTip = 'Specify the Payment Entry Selection';
-                    }
-                    action("VLE Ready for Payment")
-                    {
-                        AccessByPermission = TableData "Vendor Ledger Entry" = IMD;
-                        ApplicationArea = Basic, Suite;
-                        Caption = 'Ready for Payment Process';
-                        Image = NewOrder;
-                        RunObject = Page "E3 VLE Ready for Payment";
-                        RunPageMode = Create;
-                        ToolTip = 'Specify the VLE Ready for Payment';
-                    }
-                    action("Bank Process Data")
-                    {
-                        AccessByPermission = TableData "E3 Bank Integration" = IMD;
-                        ApplicationArea = Basic, Suite;
-                        Caption = 'Bank Process Data';
-                        Image = NewOrder;
-                        RunObject = Page "E3 Exported BLE File";
-                        RunPageMode = Create;
-                        ToolTip = 'Specify the Exported BLE File';
+                        AccessByPermission = tabledata "E3 Budget Header" = R;
+                        ApplicationArea = All;
+                        Caption = 'Budget List';
+                        RunObject = page "E3 Budget List";
+                        ToolTip = 'Open the list of weekly budgets.';
                     }
                 }
             }
         }
-        // addbefore(Action39)
-        // {
-        //     group("E3 Indent Module")
-        //     {
-        //         Caption = 'Indent Module';
-        //         group(CreateIndent)
-        //         {
-        //             Caption = 'Create Indent';
-        //             action("E3 Indent Entries")
-        //             {
-        //                 AccessByPermission = TableData "E3 Indent Header" = IMD;
-        //                 ApplicationArea = Basic, Suite;
-        //                 Caption = 'System Indent Entries';
-        //                 Image = Archive;
-        //                 RunObject = Page "E3 Indent List";
-        //                 RunPageMode = Create;
-        //                 ToolTip = 'Executes the Create Indent Entries action.';
-        //             }
-        //             action("E3 HIS Indent Entries")
-        //             {
-        //                 AccessByPermission = TableData "E3 Indent Header" = IMD;
-        //                 ApplicationArea = Basic, Suite;
-        //                 Caption = 'HIS Indent Entries';
-        //                 Image = Archive;
-        //                 RunObject = Page "E3 HIS Indent List";
-        //                 RunPageMode = Create;
-        //                 ToolTip = 'Executes the Create Indent Entries action.';
-        //             }
-        //         }
-        //         group(ApprovedIndent)
-        //         {
-        //             Caption = 'Approved Indent';
-        //             Image = Approved;
-        //             action(ApprovedIndents)
-        //             {
-        //                 Caption = 'System Approved Indent List';
-        //                 ApplicationArea = All;
-        //                 RunObject = Page "E3 Approved Indent List";
-        //                 ToolTip = 'Specify a value System Approved Indent List field.';
-        //             }
-        //             action(HISApprovedIndents)
-        //             {
-        //                 Caption = 'HIS Approved Indent List';
-        //                 ApplicationArea = All;
-        //                 RunObject = Page "E3 Approved HIS Indent List";
-        //                 ToolTip = 'Executes the Vendor Quotation action.';
-        //             }
-        //         }
-        //         group(Quotation)
-        //         {
-        //             Caption = 'Quotation';
-        //             Image = Quote;
-        //             action(VendorQuotation)
-        //             {
-        //                 Caption = 'Vendor Quotation';
-        //                 ApplicationArea = All;
-        //                 RunObject = Page "E3 Quotation List";
-        //                 ToolTip = 'Executes the Vendor Quotation action.';
-        //             }
-        //             action(ReleasedQoutation)
-        //             {
-        //                 Caption = 'Released Quotation';
-        //                 ApplicationArea = All;
-        //                 RunObject = Page "E3 Released Indent Details";
-        //                 ToolTip = 'Executes the Released Quotation List action.';
-        //             }
-        //         }
-        //         action("E3 Item Make Master")
-        //         {
-        //             AccessByPermission = TableData "E3 Item Make Master" = IMD;
-        //             ApplicationArea = Basic, Suite;
-        //             Caption = 'Item Make Master';
-        //             Image = Archive;
-        //             RunObject = Page "E3 Item Make Master";
-        //             RunPageMode = Create;
-        //             ToolTip = 'Executes the Create Make Entries action.';
-        //         }
-        // }
-        //}
     }
 }
+// addbefore(Action39)
+// {
+//     group("E3 Indent Module")
+//     {
+//         Caption = 'Indent Module';
+//         group(CreateIndent)
+//         {
+//             Caption = 'Create Indent';
+//             action("E3 Indent Entries")
+//             {
+//                 AccessByPermission = TableData "E3 Indent Header" = IMD;
+//                 ApplicationArea = Basic, Suite;
+//                 Caption = 'System Indent Entries';
+//                 Image = Archive;
+//                 RunObject = Page "E3 Indent List";
+//                 RunPageMode = Create;
+//                 ToolTip = 'Executes the Create Indent Entries action.';
+//             }
+//             action("E3 HIS Indent Entries")
+//             {
+//                 AccessByPermission = TableData "E3 Indent Header" = IMD;
+//                 ApplicationArea = Basic, Suite;
+//                 Caption = 'HIS Indent Entries';
+//                 Image = Archive;
+//                 RunObject = Page "E3 HIS Indent List";
+//                 RunPageMode = Create;
+//                 ToolTip = 'Executes the Create Indent Entries action.';
+//             }
+//         }
+//         group(ApprovedIndent)
+//         {
+//             Caption = 'Approved Indent';
+//             Image = Approved;
+//             action(ApprovedIndents)
+//             {
+//                 Caption = 'System Approved Indent List';
+//                 ApplicationArea = All;
+//                 RunObject = Page "E3 Approved Indent List";
+//                 ToolTip = 'Specify a value System Approved Indent List field.';
+//             }
+//             action(HISApprovedIndents)
+//             {
+//                 Caption = 'HIS Approved Indent List';
+//                 ApplicationArea = All;
+//                 RunObject = Page "E3 Approved HIS Indent List";
+//                 ToolTip = 'Executes the Vendor Quotation action.';
+//             }
+//         }
+//         group(Quotation)
+//         {
+//             Caption = 'Quotation';
+//             Image = Quote;
+//             action(VendorQuotation)
+//             {
+//                 Caption = 'Vendor Quotation';
+//                 ApplicationArea = All;
+//                 RunObject = Page "E3 Quotation List";
+//                 ToolTip = 'Executes the Vendor Quotation action.';
+//             }
+//             action(ReleasedQoutation)
+//             {
+//                 Caption = 'Released Quotation';
+//                 ApplicationArea = All;
+//                 RunObject = Page "E3 Released Indent Details";
+//                 ToolTip = 'Executes the Released Quotation List action.';
+//             }
+//         }
+//         action("E3 Item Make Master")
+//         {
+//             AccessByPermission = TableData "E3 Item Make Master" = IMD;
+//             ApplicationArea = Basic, Suite;
+//             Caption = 'Item Make Master';
+//             Image = Archive;
+//             RunObject = Page "E3 Item Make Master";
+//             RunPageMode = Create;
+//             ToolTip = 'Executes the Create Make Entries action.';
+//         }
+// }
+//}
+
 
 
 

@@ -11,11 +11,39 @@ pageextension 50065 "Posted Pur Receipt List Ext" extends "Posted Purchase Recei
                 Caption = 'Posting Description';
                 ToolTip = 'Specifies a posting description of the order.';
             }
+            field("Capitalization Lines Created"; Rec."Capitalization Lines Created")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Shows whether capitalization lines have been created for this posted receipt.';
+            }
+
         }
 
     }
-
     actions
     {
+        addlast(Processing)
+        {
+            action(StartCapitalizationProcess)
+            {
+                ApplicationArea = All;
+                Caption = 'Start Capitalization Process';
+                Image = FixedAssets;
+                Promoted = true;
+                PromotedCategory = Process;
+                PromotedOnly = true;
+                AccessByPermission = tabledata "E3 Capitalization Line" = I;
+                ToolTip = 'Create capitalization lines for the current posted purchase receipt and open the lines.';
+
+                trigger OnAction()
+                var
+                    CapitalizationLine: Record "E3 Capitalization Line";
+                    StartCapitalization: Codeunit "E3 Start Capitalization";
+                begin
+                    StartCapitalization.CreateLines(Rec, CapitalizationLine);
+                    Page.Run(Page::"E3 Capitalization Lines", CapitalizationLine);
+                end;
+            }
+        }
     }
 }

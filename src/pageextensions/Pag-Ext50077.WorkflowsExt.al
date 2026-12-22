@@ -4,6 +4,20 @@ pageextension 50087 "E3 Indent Workflows" extends Workflows
     {
         addlast(Process)
         {
+            action(AddBudgetTemplate)
+            {
+                ApplicationArea = All;
+                Caption = 'Add Budget Template';
+                Image = Import;
+                ToolTip = 'Registers the Budget Approval Workflow template.';
+
+                trigger OnAction()
+                var
+                    WorkflowSetup: Codeunit "Workflow Setup";
+                begin
+                    WorkflowSetup.InitWorkflow();
+                end;
+            }
             action(AddIndentTemplate)
             {
                 ApplicationArea = All;

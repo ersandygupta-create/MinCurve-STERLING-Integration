@@ -106,6 +106,14 @@ page 50061 "E3 Vendor Master API"
                 // {
                 //     Caption = 'HIS Type';
                 // }
+                field(typeOfEnterprises; Rec."Type Of Enterprises")
+                {
+                    Caption = 'Type Of Enterprises';
+                }
+                field(activityType; Rec."Activity Type")
+                {
+                    Caption = 'Activity Type';
+                }
                 field(genBusPostingGroup; Rec."Gen. Bus. Posting Group")
                 {
                     Caption = 'Gen. Bus. Posting Group';
@@ -158,6 +166,11 @@ page 50061 "E3 Vendor Master API"
     begin
         Rec."Party Type" := Rec."Party Type"::Vendor;
 
+        if Rec."GST Registration No." <> '' then
+            Rec.Validate("GST Vendor Type", Rec."GST Vendor Type"::Registered)
+        else
+            Clear(Rec."GST Vendor Type");
+
         if IsDuplicateVendor() then
             Error(
                 'Duplicate Entry. Vendor HIS Code %1 already exists.',
@@ -172,6 +185,7 @@ page 50061 "E3 Vendor Master API"
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
         Rec."Party Type" := Rec."Party Type"::Vendor;
+        Rec."Gen. Bus. Posting Group" := 'GEN';
         //DuplicateCheck();
     end;
 

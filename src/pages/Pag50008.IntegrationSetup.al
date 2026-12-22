@@ -106,6 +106,11 @@ page 50008 "E3 Integration Setup"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Consumption Creation Enabled field.';
                 }
+                field("Settlement Creation Enabled"; Rec."Settlement Creation Enabled")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the value of the Settlement Creation Enabled field.';
+                }
                 field("Job Qu. Purchase Export Enabled"; Rec."Job Qu. Purchase Enabled")
                 {
                     ToolTip = 'Specifies the value of the Job Qu. Purchase Export Enabled Wise field';
@@ -121,6 +126,42 @@ page 50008 "E3 Integration Setup"
                 {
                     Caption = 'Payroll Direct Post';
                     ToolTip = 'Specifies the value of the Payroll Direct Post';
+                }
+            }
+            group(APISetup)
+            {
+                Caption = 'API Setups';
+                field(Username; Rec.Username)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Username';
+                    ToolTip = 'Specifies the API username.';
+                }
+                field(Password; Rec.Password)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Password';
+                    ToolTip = 'Specifies the API password.';
+                    ExtendedDatatype = Masked;
+                }
+                field(Host; Rec.Host)
+                {
+                    ApplicationArea = All;
+                    Caption = 'Host';
+                    ToolTip = 'Specifies the API host address.';
+                }
+                field("Fixed Assets API"; Rec."Fixed Assets API")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Fixed Assets API';
+                    ToolTip = 'Specifies the API URL for Fixed Assets integration.';
+                }
+
+                field("Fixed Assets API Enabled"; Rec."Fixed Assets API Enabled")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Fixed Assets API Enabled';
+                    ToolTip = 'Specifies whether Fixed Assets API integration is enabled.';
                 }
             }
             group("Log Details")

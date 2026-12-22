@@ -4,7 +4,7 @@ page 50039 "E3 HIS Revenue Setup"
     ApplicationArea = All;
     Caption = 'HIS Revenue Setup';
     PageType = List;
-    SourceTableView = SORTING("Entry No.") WHERE("Type" = FILTER(Revenue | Discount | Deposit));
+    SourceTableView = SORTING("Entry No.") WHERE("Type" = FILTER(Revenue | Deposit));
     SourceTable = "E3 HIS GL Accounts Mapping";
     UsageCategory = Lists;
 

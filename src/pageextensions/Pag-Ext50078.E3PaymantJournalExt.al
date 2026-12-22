@@ -2,7 +2,29 @@ pageextension 50078 "E3 Payment Journal" extends "Payment Journal"
 {
     layout
     {
-        // Add changes to page layout here
+        addafter("Bal. Account No.")
+        {
+            field("Purchase Order No."; Rec."Purchase Order No.")
+            {
+                ApplicationArea = All;
+                //Editable = IsEditable;
+                ToolTip = 'Purchase Order No.';
+                Caption = 'Purchase Order No.';
+            }
+
+            field("Document No"; Rec."Document No")
+            {
+                ToolTip = 'Advance Document No.';
+                ApplicationArea = All;
+                //Editable = IsEditable;
+                Caption = 'Advance Document No.';
+                // trigger OnValidate()
+                // begin
+                //     if Rec."Document No" <> '' then
+                //         restrict := true;
+                // end;
+            }
+        }
     }
 
     actions
@@ -25,17 +47,7 @@ pageextension 50078 "E3 Payment Journal" extends "Payment Journal"
                 RunObject = report "Bank Check H";
                 RunPageMode = Edit;
             }
-        }
-        addafter("Test Report")
-        {
-            action("Bank Payment NotePad")
-            {
-                ApplicationArea = Basic, Suite;
-                Caption = 'Bank Payment NotePad';
-                Image = XmlPort;
-                //RunObject = xmlport "3E Bank Payment Notepad";
-                RunPageMode = Edit;
-            }
+
         }
     }
 }

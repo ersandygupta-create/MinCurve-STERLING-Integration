@@ -40,6 +40,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
         Vendor1: Record Vendor;
         VendBankAccount: Record "Vendor Bank Account";
         PANNo: Code[10];
+        IntegrationSetup: Record "E3 HIS Integartion Setup";
     begin
         IntegrationSetup.GET();
         IntegrationSetup.TESTFIELD("Integration Enabled", TRUE);
@@ -101,7 +102,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         VendorRec.INSERT();
                         VendorRec.VALIDATE("Vendor Posting Group", HisMasterStaging."Vendor Posting Group");
                         VendorRec.VALIDATE("Country/Region Code", HisMasterStaging."Country/Region Code");
-                        VendorRec.VALIDATE("Gen. Bus. Posting Group", 'GEN');//HisMasterStaging."Gen. Bus. Posting Group");
+                        VendorRec.VALIDATE("Gen. Bus. Posting Group", IntegrationSetup."Vendor Gen. Bus. Posting Group");//HisMasterStaging."Gen. Bus. Posting Group");
                         VendorRec.VALIDATE("Post Code", HisMasterStaging."Post Code");
                         VendorRec.Validate("Country/Region Code", HisMasterStaging.County);
                         //VendorRec.VALIDATE(County, HisMasterStaging.County);
@@ -189,7 +190,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
         HisMasterStaging.SETFILTER("HIS Code", '<>%1', '');
         IF HisMasterStaging.FINDSET() THEN
             REPEAT
-                HisMasterStaging.TestField("Gen. Bus. Posting Group");
+                //HisMasterStaging.TestField("Gen. Bus. Posting Group");
                 HisMasterStaging.TestField("VENDOR Posting Group");
 
                 HisMasterStaging.TestField("HIS Code");
@@ -225,7 +226,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         VendorRec.INSERT();
                         VendorRec.VALIDATE("Vendor Posting Group", HisMasterStaging."Vendor Posting Group");
                         VendorRec.VALIDATE("Country/Region Code", HisMasterStaging."Country/Region Code");
-                        VendorRec.VALIDATE("Gen. Bus. Posting Group", HisMasterStaging."Gen. Bus. Posting Group");
+                        VendorRec.VALIDATE("Gen. Bus. Posting Group", IntegrationSetup."Vendor Gen. Bus. Posting Group");
                         VendorRec.VALIDATE("Post Code", HisMasterStaging."Post Code");
                         VendorRec.Validate("Country/Region Code", HisMasterStaging.County);
                         VendorRec.VALIDATE(County, HisMasterStaging.County);
@@ -295,6 +296,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
         CustomerPostingGroup: Record "Customer Posting Group";
         Customer: Record "Customer";
         CustBankAccount: Record "Customer Bank Account";
+        IntegrationSetup: Record "E3 HIS Integartion Setup";
     BEGIN
         IntegrationSetup.GET();
         IntegrationSetup.TESTFIELD("Integration Enabled", TRUE);
@@ -311,7 +313,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
         HisMasterStaging.SETFILTER("Error Description", '%1', '');
         IF HisMasterStaging.FINDSET() THEN
             REPEAT
-                HisMasterStaging.TestField("Gen. Bus. Posting Group");
+                //HisMasterStaging.TestField("Gen. Bus. Posting Group");
                 HisMasterStaging.TestField("Customer Posting Group");
 
                 HisMasterStaging.TestField("HIS Code");
@@ -343,7 +345,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         Customer.INSERT();
                         Customer.VALIDATE("Customer Posting Group", HisMasterStaging."Customer Posting Group");
                         Customer.VALIDATE("Country/Region Code", HisMasterStaging."Country/Region Code");
-                        Customer.VALIDATE("Gen. Bus. Posting Group", HisMasterStaging."Gen. Bus. Posting Group");
+                        Customer.VALIDATE("Gen. Bus. Posting Group", IntegrationSetup."Custom Gen. Bus. Posting Group");
                         Customer.VALIDATE("Post Code", HisMasterStaging."Post Code");
                         Customer.Validate("Country/Region Code", HisMasterStaging.County);
                         //Customer.VALIDATE(County, HisMasterStaging.County);
@@ -761,203 +763,146 @@ codeunit 50000 "E3 HIS Integration Mgmt."
 
     end;
     //ak
-
-    procedure SettHISDocumentDateValidation(HISSettlementStaging: Record "E3 HIS Settlement Staging"): Boolean
+    procedure InitGenJnlLineSettlementStaging(var SettlementHeader: Record "E3 Settlement Header"; var JournalLine: Record "Gen. Journal Line"): Boolean
     var
-        AllowPostingDate: Record "HIS Allow Posting Date";
-        DocDate: Date;
+        IntegrationSetup: Record "E3 HIS Integartion Setup";
+        SettlementSetupLine: Record "E3 HIS Integration Setup Line";
+        MatchingHeader: Record "E3 Settlement Header";
+        SettlementLine: Record "E3 Settlement Line";
+        BlankSettlementLine: Record "E3 Settlement Line";
+        JournalTemplate: Record "Gen. Journal Template";
+        JournalBatch: Record "Gen. Journal Batch";
+        ActualLineCount: Integer;
+        TotalAmount: Decimal;
+        DuplicateDocumentErr: Label 'Settlement %1 has more than one header.';
+        DocumentNoLengthErr: Label 'Settlement document number %1 exceeds the general journal limit of %2 characters.';
+        LineCountErr: Label 'Settlement %1 expects %2 lines, but %3 lines are available.';
+        BatchNotEmptyErr: Label 'Settlement journal batch %1 in template %2 must be empty before posting.';
+        NoAmountErr: Label 'Settlement %1 must have a positive total for its credit entry.';
     begin
-        DocDate := HISSettlementStaging."Document Date";
+        IntegrationSetup.Get();
+        IntegrationSetup.TestField("Integration Enabled", true);
+        IntegrationSetup.TestField("Settlement Creation Enabled", true);
 
-        AllowPostingDate.Reset();
-        AllowPostingDate.SetRange("Code Unit Name", '50017');
+        SettlementHeader.LockTable();
+        SettlementHeader.Get(SettlementHeader."Entry No.", SettlementHeader."Document No.");
+        if SettlementHeader.IsCreated then
+            exit(false);
 
-        AllowPostingDate.SetFilter("From Date", '<=%1', DocDate);
-        AllowPostingDate.SetFilter("To Date", '>=%1', DocDate);
+        SettlementHeader.TestField("Document No.");
+        SettlementHeader.TestField("Document Date");
+        SettlementHeader.TestField("No. of Lines");
+        if StrLen(SettlementHeader."Document No.") > MaxStrLen(JournalLine."Document No.") then
+            Error(DocumentNoLengthErr, SettlementHeader."Document No.", MaxStrLen(JournalLine."Document No."));
 
-        if not AllowPostingDate.FindFirst() then begin
-            message('Document Date %1 is not allowed. Allowed date range not defined for %2.', DocDate, '50017 Table Allow Integration Setup From date and To Date');
-            EXIT(TRUE);
-        end
-        else
-            EXIT(FALSE);
-    end;
+        MatchingHeader.SetRange("Document No.", SettlementHeader."Document No.");
+        if MatchingHeader.Count() <> 1 then
+            Error(DuplicateDocumentErr, SettlementHeader."Document No.");
 
+        SettlementLine.LockTable();
+        SettlementLine.SetRange("Document No.", SettlementHeader."Document No.");
+        ActualLineCount := SettlementLine.Count();
+        if ActualLineCount <> SettlementHeader."No. of Lines" then
+            Error(LineCountErr, SettlementHeader."Document No.", SettlementHeader."No. of Lines", ActualLineCount);
 
-    procedure SettlementValidation()
-    var
-        SettlementStaging: Record "E3 HIS Settlement Staging";
-        GLAccountMapping: Record "E3 HIS GL Accounts Mapping";
-        CustMappingSetup: Record "E3 HIS Customer Mapping";
-        SettSetupMissing: Text[60];
-        HisDocumentType: Text[60];
-    begin
-        SettlementStaging.Reset();
-        SettlementStaging.SetRange("General Entries Created", false);
-        if SettlementStaging.FindSet() then
+        SettlementHeader.TestField("Bal. Account No");
+
+        SettlementSetupLine.SetRange(Type, SettlementSetupLine.Type::Settlement);
+        if SettlementSetupLine.Count() <> 1 then
+            Error('Configure exactly one Integration Setup Line with Type Settlement.');
+        SettlementSetupLine.FindFirst();
+        SettlementSetupLine.TestField("General Journal Template Code");
+        SettlementSetupLine.TestField("General Journal Batch Code");
+        JournalTemplate.Get(SettlementSetupLine."General Journal Template Code");
+        JournalTemplate.TestField(Recurring, false);
+        JournalBatch.LockTable();
+        JournalBatch.Get(JournalTemplate.Name, SettlementSetupLine."General Journal Batch Code");
+        JournalBatch.TestField("No. Series", '');
+        JournalBatch.TestField("Posting No. Series", '');
+        Clear(JournalLine);
+        JournalLine.LockTable();
+        JournalLine.SetRange("Journal Template Name", JournalBatch."Journal Template Name");
+        JournalLine.SetRange("Journal Batch Name", JournalBatch.Name);
+        if not JournalLine.IsEmpty() then
+            Error(BatchNotEmptyErr, JournalBatch.Name, JournalBatch."Journal Template Name");
+        JournalLine."Journal Template Name" := JournalBatch."Journal Template Name";
+        JournalLine."Journal Batch Name" := JournalBatch.Name;
+        JournalLine."Source Code" := JournalTemplate."Source Code";
+
+        if SettlementLine.FindSet() then
             repeat
-                SettlementStaging."Error Description" := '';
-                SettSetupMissing := '';
-                HisDocumentType := '';
-                CustMappingSetup.Reset();
-                CustMappingSetup.SetRange("HIS Code", SettlementStaging."Bal. Account No");
-                if not CustMappingSetup.FindFirst() then
-                    SettSetupMissing := Text.StrSubstNo('Customer %1 setup missing', SettlementStaging."Bal. Account No");
-                if SettlementStaging."Bal. Account No" = '' then
-                    SettSetupMissing := 'Customer can not be blank';
-                GLAccountMapping.Reset();
-                GLAccountMapping.SetRange(Type, GLAccountMapping.Type::Settlement);
-                GLAccountMapping.SetRange("Service/Station Head", SettlementStaging."HIS Document Type");
-                if not GLAccountMapping.FindFirst() then
-                    HisDocumentType := text.StrSubstNo('Settlement Type %1 setup missing', SettlementStaging."HIS Document Type");
-                if SettlementStaging."HIS Document Type" = '' then
-                    HisDocumentType := 'Sett type can not be blank';
-                SettlementStaging."Error Description" := SettSetupMissing + ' ' + HisDocumentType;
-                SettlementStaging.Modify(true);
-            until SettlementStaging.Next() = 0;
+                TotalAmount += InsertSettlementDebit(JournalLine, SettlementHeader, 'Payment Received', SettlementLine."Payment Received", SettlementLine);
+                TotalAmount += InsertSettlementDebit(JournalLine, SettlementHeader, 'Disallowed Amount', SettlementLine."Disallowed Amount", SettlementLine);
+                TotalAmount += InsertSettlementDebit(JournalLine, SettlementHeader, 'Write off Amount', SettlementLine."Write off Amount", SettlementLine);
+                TotalAmount += InsertSettlementDebit(JournalLine, SettlementHeader, 'TDS', SettlementLine.TDS, SettlementLine);
+                TotalAmount += InsertSettlementDebit(JournalLine, SettlementHeader, 'Discount Amount', SettlementLine."Discount Amount", SettlementLine);
+                TotalAmount += InsertSettlementDebit(JournalLine, SettlementHeader, 'Handling Charges', SettlementLine."Handling Charges", SettlementLine);
+            until SettlementLine.Next() = 0;
 
+        if TotalAmount <= 0 then
+            Error(NoAmountErr, SettlementHeader."Document No.");
+        InsertSettlementJournalLine(
+            JournalLine, SettlementHeader, SettlementHeader."Bal. Account Type", SettlementHeader."Bal. Account No",
+            -TotalAmount, BlankSettlementLine);
+        SettlementHeader.IsCreated := true;
+        SettlementHeader.Modify(true);
+
+        exit(true);
     end;
 
-    procedure InitGenJnlLineSettlementStaging()
+    local procedure InsertSettlementDebit(var JournalLine: Record "Gen. Journal Line"; SettlementHeader: Record "E3 Settlement Header"; SettlementType: Text[30]; Amount: Decimal; SettlementLine: Record "E3 Settlement Line"): Decimal
     var
-        GenJournalLine: Record "Gen. Journal Line";
-        HISGLAccountMapping: Record "E3 HIS GL Accounts Mapping";
-        intLineNo: Integer;
-        MOPLbl: Label 'MOP Setup not found for Mode of payment %1.';
-        DocumentTypeLbl: Label 'Setup not found for Document Type %1.';
+        Mapping: Record "E3 HIS GL Accounts Mapping";
+        MappingCountErr: Label 'Configure exactly one Settlement Setup mapping for %1.';
+        NegativeAmountErr: Label 'Settlement %1 has a negative %2. Settlement debit amounts must be positive.';
     begin
-        IntegrationSetup.GET();
-        IntegrationSetup.TESTFIELD("Integration Enabled", TRUE);
-        IntegrationSetup.TESTFIELD("Revenue Creation Enabled", TRUE);
-        IntegrationSetup.TESTFIELD("Vendor Gen. Bus. Posting Group");
-        IntegrationSetup.TESTFIELD("Custom Gen. Bus. Posting Group");
+        if Amount = 0 then
+            exit(0);
+        if Amount < 0 then
+            Error(NegativeAmountErr, SettlementHeader."Document No.", SettlementType);
 
-        IntegrationSetupLine.Reset();
-        IntegrationSetupLine.SetRange(Type, IntegrationSetupLine.Type::Revenue);
-        IntegrationSetupLine.FindFirst();
-        IntegrationSetupLine.TestField("General Journal Template Code");
-        IntegrationSetupLine.TestField("General Journal Batch Code");
+        Mapping.SetRange(Type, Mapping.Type::Settlement);
+        Mapping.SetRange("MOP Code", SettlementType);
+        if Mapping.Count() <> 1 then
+            Error(MappingCountErr, SettlementType);
+        Mapping.FindFirst();
+        Mapping.TestField("Account Type", Mapping."Account Type"::"G/L Account");
+        Mapping.TestField("Account No.");
 
-        IF NOT (IntegrationSetup."Integration Enabled") AND (IntegrationSetup."Revenue Creation Enabled") THEN
-            EXIT;
-
-        //SettlementValidation();
-        //Commit();
-
-        HISSettlementStaging.RESET();
-        HISSettlementStaging.SETFILTER(HISSettlementStaging."General Entries Created", '%1', FALSE);
-        HISSettlementStaging.SETFILTER(HISSettlementStaging.Amount, '<>%1', 0);
-        //HISSettlementStaging.SetFilter("Error Description", '%1', '');
-        //HISRevenueStaging.SETFILTER(HISRevenueStaging."Account No.", '<>%1', '');
-        IF HISSettlementStaging.FINDSET() THEN
-            if not SettHISDocumentDateValidation(HISSettlementStaging) then begin
-                REPEAT
-                    GenJournalLine.RESET();
-                    GenJournalLine.SETRANGE("Journal Template Name", IntegrationSetupLine."General Journal Template Code");
-                    GenJournalLine.SETRANGE("Journal Batch Name", IntegrationSetupLine."General Journal Batch Code");
-                    IF GenJournalLine.FINDLAST() THEN
-                        intLineNo := GenJournalLine."Line No."
-                    ELSE
-                        intLineNo := 10000;
-
-                    GenJournalLine.INIT();
-                    GenJournalLine.VALIDATE(GenJournalLine."Journal Template Name", IntegrationSetupLine."General Journal Template Code");
-                    GenJournalLine.VALIDATE(GenJournalLine."Journal Batch Name", IntegrationSetupLine."General Journal Batch Code");
-                    intLineNo += 10000;
-                    GenJournalLine."Line No." := intLineNo;
-                    GenJournalLine.VALIDATE("Document Type", HISSettlementStaging."Document Type");
-                    GenJournalLine.VALIDATE("Document No.", HISSettlementStaging."Document No.");
-                    GenJournalLine.VALIDATE("Posting Date", HISSettlementStaging."Document Date");
-
-                    HISGLAccountMapping.Reset();
-                    HISGLAccountMapping.SetRange(Type, HISGLAccountMapping.Type::Settlement);
-                    HISGLAccountMapping.SetRange("MOP Code", HISSettlementStaging."HIS Document Type");
-                    if HISGLAccountMapping.FindFirst() then begin
-
-                        GenJournalLine.VALIDATE("Account Type", HISGLAccountMapping."Account Type");
-                        GenJournalLine.VALIDATE("Account No.", HISGLAccountMapping."Account No.");
-                    end ELSE
-                        Error(MOPLbl, HISSettlementStaging."HIS Document Type");//ak
-
-                    GenJournalLine.VALIDATE(Amount, HISSettlementStaging.Amount);
-                    //GenJournalLine.VALIDATE("Bal. Account Type", GenJournalLine."Bal. Account Type"::"G/L Account");
-                    GenJournalLine.VALIDATE("Cheque Date", HISSettlementStaging."Cheque Date");
-                    GenJournalLine.VALIDATE("Cheque No.", COPYSTR(HISSettlementStaging."Cheque No.", 1, 10));
-                    GenJournalLine.validate("Bal. Account Type", HISSettlementStaging."Bal. Account Type");
-                    GenJournalLine.validate("Bal. Account No.", HISSettlementStaging."Bal. Account No");
-                    if HISSettlementStaging."Shortcut Dimension 1 Code" <> '' then begin
-                        GenJournalLine.VALIDATE("Location Code", HISSettlementStaging."Shortcut Dimension 1 Code");
-                        GenJournalLine.VALIDATE("Shortcut Dimension 1 Code", HISSettlementStaging."Shortcut Dimension 1 Code");
-                    end;
-
-                    if HISSettlementStaging."Shortcut Dimension 2 Code" <> '' then
-                        GenJournalLine.VALIDATE("Shortcut Dimension 2 Code", GetMappedDimension(HISSettlementStaging."Shortcut Dimension 2 Code"));
-
-                    GenJournalLine.VALIDATE("External Document No.", HISSettlementStaging."External Document No.");
-                    GenJournalLine."E3 Narration" := COPYSTR(HISSettlementStaging."Line Narration", 1, 50);
-                    GenJournalLine."E3 HIS Module" := HISSettlementStaging."HIS Module";
-                    GenJournalLine."E3 HIS Document Type" := COPYSTR(HISSettlementStaging."HIS Document Type", 1, 60);
-                    GenJournalLine."E3 UTR No." := HISSettlementStaging."Cheque No.";
-                    GenJournalLine."E3 Sub Group Code" := HISSettlementStaging."Sub Group";
-                    GenJournalLine."E3 Receipt No." := COPYSTR(HISSettlementStaging."Receipt No.", 1, 20);
-                    GenJournalLine."E3 UHID" := HISSettlementStaging.UHID;
-                    GenJournalLine."E3 Validation Key" := HISSettlementStaging."Validation HIS Key";
-                    GenJournalLine."E3 Store Code" := HISSettlementStaging."Store Code";
-                    GenJournalLine."E3 Patient Name" := HISSettlementStaging."Patient Name";
-                    GenJournalLine."E3 Transaction Type" := HISSettlementStaging.TRANSACTION_TYPE;
-                    GenJournalLine."E3 Sponsor Code" := HISSettlementStaging."Sponsor Code";
-                    GenJournalLine."E3 Sponsor Name" := HISSettlementStaging."Sponsor Name";
-
-                    GenJournalLine.INSERT();
-
-                    // GenJournalLine.INIT();
-                    // GenJournalLine.VALIDATE(GenJournalLine."Journal Template Name", IntegrationSetupLine."General Journal Template Code");
-                    // GenJournalLine.VALIDATE(GenJournalLine."Journal Batch Name", IntegrationSetupLine."General Journal Batch Code");
-                    // intLineNo += 10000;
-                    // GenJournalLine."Line No." := intLineNo;
-                    // GenJournalLine.VALIDATE("Document Type", HISSettlementStaging."Document Type");
-                    // GenJournalLine.VALIDATE("Document No.", HISSettlementStaging."Document No.");
-                    // GenJournalLine.VALIDATE("Posting Date", HISSettlementStaging."Document Date");
-
-                    // GenJournalLine.VALIDATE(Amount, -HISSettlementStaging.Amount);
-                    // GenJournalLine.validate("Account Type", HISSettlementStaging."Bal. Account Type");
-                    // GenJournalLine.validate("Account No.", HISSettlementStaging."Bal. Account No");
-                    // GenJournalLine.VALIDATE("Cheque Date", HISSettlementStaging."Cheque Date");
-                    // GenJournalLine.VALIDATE("Cheque No.", COPYSTR(HISSettlementStaging."Cheque No.", 1, 10));
-                    // if HISSettlementStaging."Shortcut Dimension 1 Code" <> '' then begin
-                    //     GenJournalLine.VALIDATE("Location Code", HISSettlementStaging."Shortcut Dimension 1 Code");
-                    //     GenJournalLine.VALIDATE("Shortcut Dimension 1 Code", HISSettlementStaging."Shortcut Dimension 1 Code");
-                    // end;
-
-                    // if HISSettlementStaging."Shortcut Dimension 1 Code" <> '' then
-                    //     GenJournalLine.VALIDATE("Shortcut Dimension 2 Code", GetMappedDimension(HISSettlementStaging."Shortcut Dimension 2 Code"));
-
-                    // GenJournalLine.VALIDATE("External Document No.", HISSettlementStaging."External Document No.");
-                    // GenJournalLine."E3 Narration" := COPYSTR(HISSettlementStaging."Line Narration", 1, 50);
-                    // GenJournalLine."E3 HIS Module" := HISSettlementStaging."HIS Module";
-                    // GenJournalLine."E3 HIS Document Type" := COPYSTR(HISSettlementStaging."HIS Document Type", 1, 60);
-                    // GenJournalLine."E3 UTR No." := HISSettlementStaging."Cheque No.";
-                    // GenJournalLine."E3 Sub Group Code" := HISSettlementStaging."Sub Group";
-                    // GenJournalLine."E3 Receipt No." := COPYSTR(HISSettlementStaging."Receipt No.", 1, 20);
-                    // GenJournalLine."E3 UHID" := HISSettlementStaging.UHID;
-                    // GenJournalLine."E3 Validation Key" := HISSettlementStaging."Validation HIS Key";
-                    // GenJournalLine."E3 Store Code" := HISSettlementStaging."Store Code";
-                    // GenJournalLine."E3 Patient Name" := HISSettlementStaging."Patient Name";
-                    // GenJournalLine."E3 Transaction Type" := HISSettlementStaging.TRANSACTION_TYPE;
-                    // GenJournalLine."E3 Sponsor Code" := HISSettlementStaging."Sponsor Code";
-                    // GenJournalLine."E3 Sponsor Name" := HISSettlementStaging."Sponsor Name";
-                    // GenJournalLine.INSERT();
-
-                    HISSettlementStaging."Created By" := USERID;
-                    HISSettlementStaging."Created Date Time" := CURRENTDATETIME;
-                    HISSettlementStaging."General Entries Created" := TRUE;
-                    HISSettlementStaging.MODIFY();
-                UNTIL HISSettlementStaging.NEXT() = 0;
-
-            end;
+        InsertSettlementJournalLine(JournalLine, SettlementHeader, Mapping."Account Type", Mapping."Account No.", Amount, SettlementLine);
+        exit(JournalLine.Amount);
     end;
 
-    //ak
+    local procedure InsertSettlementJournalLine(var JournalLine: Record "Gen. Journal Line"; SettlementHeader: Record "E3 Settlement Header"; AccountType: Enum "Gen. Journal Account Type"; AccountNo: Code[20]; Amount: Decimal; SettlementLine: Record "E3 Settlement Line")
+    var
+        SourceCode: Code[10];
+    begin
+        SourceCode := JournalLine."Source Code";
+        JournalLine.Init();
+        JournalLine."Line No." += 10000;
+        JournalLine."Source Code" := SourceCode;
+        JournalLine.Validate("Posting Date", SettlementHeader."Document Date");
+        JournalLine.Validate("Document Date", SettlementHeader."Document Date");
+        JournalLine.Validate("Document No.", CopyStr(SettlementHeader."Document No.", 1, MaxStrLen(JournalLine."Document No.")));
+        JournalLine.Validate("Account Type", AccountType);
+        JournalLine.Validate("Account No.", AccountNo);
+        JournalLine.TestField("Currency Code", '');
+        JournalLine.Validate(Amount, Amount);
+        JournalLine.TestField(Amount);
+        if SettlementLine."Entry No." <> 0 then begin
+            if SettlementLine."Bill No." <> '' then
+                JournalLine.Validate("External Document No.", SettlementLine."Bill No.");
+            JournalLine."E3 UHID" := SettlementLine."UHID No.";
+            JournalLine."E3 UTR No." := SettlementLine."Cheque No.";
+            JournalLine.Validate("Cheque No.", CopyStr(SettlementLine."Cheque No.", 1, MaxStrLen(JournalLine."Cheque No.")));
+            JournalLine.Validate("Cheque Date", SettlementLine."Cheque Date");
+            if SettlementLine."Shortcut Dimension 1 Code" <> '' then
+                JournalLine.Validate("Shortcut Dimension 1 Code", SettlementLine."Shortcut Dimension 1 Code");
+        end;
+        JournalLine."E3 HIS Document Type" := SettlementHeader."HIS Document Type";
+        JournalLine.Insert(true);
+    end;
+
 
     procedure InitGenJnlLineDoctorPayoutEntries()
     var
@@ -1039,7 +984,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                 GenJournalLine.VALIDATE("External Document No.", HISDoctorPayoutEntries."External Document No.");
                 GenJournalLine."E3 Narration" := COPYSTR(HISDoctorPayoutEntries."Line Narration", 1, 50);
                 GenJournalLine."E3 HIS Document Type" := COPYSTR(HISDoctorPayoutEntries."HIS Document Type", 1, 60);
-                GenJournalLine."E3 UHID" := HISSettlementStaging.UHID;
+                GenJournalLine."E3 UHID" := HISDoctorPayoutEntries.UHID;
                 GenJournalLine."E3 Encounter No." := HISDoctorPayoutEntries."Encounter No.";
                 GenJournalLine."E3 Receipt No." := HISDoctorPayoutEntries."IP No.";
                 GenJournalLine."E3 Patient Name" := HISDoctorPayoutEntries."Patient Name";
@@ -1189,10 +1134,30 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                     HISConsumptionEntry."Created By" := USERID;
                     HISConsumptionEntry."Created Date Time" := CURRENTDATETIME;
                     HISConsumptionEntry."General Entries Created" := TRUE;
+                    UpdateConsumptionHeaderCreated(HISConsumptionEntry."Batch No.");
                     HISConsumptionEntry.MODIFY();
                 UNTIL HISConsumptionEntry.NEXT() = 0;
 
             end;
+    end;
+
+    local procedure UpdateConsumptionHeaderCreated(ConsumptionBatchNo: Code[20])
+    var
+        ConsumptionEntry: Record "E3 HIS Consumption Entries";
+        ConsumptionHeader: Record "E3 Consumption Header";
+    begin
+        if ConsumptionBatchNo = '' then
+            exit;
+
+        ConsumptionEntry.SetRange("Batch No.", ConsumptionBatchNo);
+        ConsumptionEntry.SetFilter(Amount, '<>%1', 0);
+        ConsumptionEntry.SetRange("General Entries Created", false);
+        if not ConsumptionEntry.IsEmpty() then
+            exit;
+
+        ConsumptionHeader.SetRange("Batch No.", ConsumptionBatchNo);
+        ConsumptionHeader.SetRange("General Entries Created", false);
+        ConsumptionHeader.ModifyAll("General Entries Created", true);
     end;
 
     procedure InitEmployeeMaster(EntryNo: Integer)
@@ -3268,13 +3233,15 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                     HISRevenueHeader.SETRANGE("Document No.", HISRevenueLine."Document No.");
                     IF HISRevenueHeader.FINDFIRST() THEN begin
                         RevenueSetup.Reset();
+                        RevenueSetup.SetRange(Type, RevenueSetup.Type::Revenue);
                         RevenueSetup.SetRange("Service/Station Head", HISRevenueHeader."HIS Document Type");
                         RevenueSetup.SetRange("HIS Code", HISRevenueLine."Service Item Code");
                         RevenueSetup.SetRange(Package, HISRevenueLine."Package Patient");
                         if not RevenueSetup.FindFirst() then
                             txtSalesAccount := 'Revenue Account Missing'
                         else
-                            if (RevenueSetup."Account No." <> '') and (RevenueSetup."Discount G/L Account" <> '') and (RevenueSetup."MOU Discount G/L Account" <> '') then begin
+                            if (RevenueSetup."Account No." <> '') and ((IntegrationSetup."Revenue/Rev. Cancel Handling" <> IntegrationSetup."Revenue/Rev. Cancel Handling"::"Via Invoices") or
+                                (RevenueSetup."Discount G/L Account" <> '')) and (RevenueSetup."MOU Discount G/L Account" <> '') then begin
                                 HISRevenueLine."Account Type" := RevenueSetup."Account Type";
                                 HISRevenueLine."Account No." := RevenueSetup."Account No.";
                                 HISRevenueLine."Discount G/L Account" := RevenueSetup."Discount G/L Account";
@@ -3539,6 +3506,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
         Commit();
     END;
 
+
     procedure CheckRevenueHISDocumentDate(HISRevenueHeader: Record "E3 HIS Revenue Header")
     var
         AllowPostingDate: Record "HIS Allow Posting Date";
@@ -3556,20 +3524,26 @@ codeunit 50000 "E3 HIS Integration Mgmt."
             Error('Document Date %1 is not allowed. Allowed date range not defined for %2.', DocDate, '50011 Allow Integration Setup From date and To Date');
     end;
 
+
     procedure InitRevenueInvoice(RecordType: Option; DocumentType: Option; DocumentNo: CODE[20])
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
+        DiscountSetup: Record "E3 HIS GL Accounts Mapping";
+        HeaderDiscountGroupId: Label 'Header Discount', Locked = true;
+        DiscountMappingErr: Label 'Configure exactly one HIS Revenue Setup row with Type Discount and HIS Discount Type %1 for document %2.';
+        RevenueBalanceErr: Label 'Revenue journal for document %1 is out of balance by %2. Check the header payable amounts and discount against the revenue lines.';
         GenJournalLine: Record "Gen. Journal Line";
         InvoicePostingBuffer: Record "Invoice Posting Buffer" temporary;
         PostGenJnlLine: Codeunit "Gen. Jnl.-Post Line";
         AmountToCustomer: Decimal;
+        CollectionAmount: Decimal;
+        DetailDiscountAmount: Decimal;
+        JournalBalance: Decimal;
         PatientPayble: Decimal;
         LineNo: Integer;
         DimenValue3: Code[20];
     begin
-        AmountToCustomer := 0;
-        PatientPayble := 0;
         IntegrationSetup.GET();
         //IntegrationSetup.testfield("Account Type");
         IntegrationSetup.testfield("Account No.");
@@ -3669,8 +3643,8 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                     UNTIL HISRevenueLine.NEXT() = 0;
             end else begin
                 InvoicePostingBuffer.DeleteAll();
-                AmountToCustomer := 0;
-                PatientPayble := 0;
+                AmountToCustomer := HISRevenueHeader."Payor Payable";
+                PatientPayble := HISRevenueHeader."Patient Payable";
 
                 HISRevenueLine.RESET();
                 HISRevenueLine.SetRange("Record Type", HISRevenueHeader."Record Type");
@@ -3679,10 +3653,6 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                 HISRevenueLine.SetRange("Package Patient", false);
                 IF HISRevenueLine.FINDFIRST() THEN
                     REPEAT
-                        AmountToCustomer += HISRevenueLine."Payor Payable";
-                        // PatientPayble += HISRevenueLine."Patient Payable";
-                        PatientPayble += HISRevenueLine.Amount + Hisrevenueline."MOU Discount" + HISRevenueLine.Discount - HISRevenueLine."Payor Payable";
-
                         InvoicePostingBuffer.SetRange("G/L Account", HISRevenueLine."Account No.");
                         InvoicePostingBuffer.SetRange("Global Dimension 1 Code", HISRevenueLine."Shortcut Dimension 1 Code");
                         InvoicePostingBuffer.SetRange("Global Dimension 2 Code", HISRevenueLine."Shortcut Dimension 2 Code");
@@ -3702,50 +3672,65 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                             InvoicePostingBuffer.Insert();
                         end;
 
-                        if HISRevenueLine.Discount <> 0 then begin
-                            //AmountToCustomer += HISRevenueLine.Discount;
-                            InvoicePostingBuffer.SetRange("G/L Account", HISRevenueLine."Discount G/L Account");
-                            InvoicePostingBuffer.SetRange("Global Dimension 1 Code", HISRevenueLine."Shortcut Dimension 1 Code");
-                            InvoicePostingBuffer.SetRange("Global Dimension 2 Code", HISRevenueLine."Shortcut Dimension 2 Code");
-                            InvoicePostingBuffer.SetRange("Deferral Code", HISRevenueLine."Shortcut Dimension 3 Code");
-                            if InvoicePostingBuffer.FindFirst() then begin
-                                InvoicePostingBuffer.Amount := InvoicePostingBuffer.Amount + (-HISRevenueLine.Discount);
-                                InvoicePostingBuffer.Modify();
-                            end else begin
-                                InvoicePostingBuffer.Init();
-                                InvoicePostingBuffer."Group ID" := HISRevenueLine."Account No." + ';' + HISRevenueLine."Shortcut Dimension 1 Code" + ';' + HISRevenueLine."Shortcut Dimension 2 Code" + ';Discount';
-                                InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"G/L Account";
-                                InvoicePostingBuffer."G/L Account" := HISRevenueLine."Discount G/L Account";
-                                InvoicePostingBuffer."Global Dimension 1 Code" := HISRevenueLine."Shortcut Dimension 1 Code";
-                                InvoicePostingBuffer."Global Dimension 2 Code" := HISRevenueLine."Shortcut Dimension 2 Code";
-                                invoicepostingbuffer."Deferral Code" := hisrevenueline."Shortcut Dimension 3 Code";
-                                InvoicePostingBuffer.Amount := -HISRevenueLine.Discount;
-                                InvoicePostingBuffer.Insert();
-                            end;
-                        end;
-
-                        if HISRevenueLine."MOU Discount" <> 0 then begin
-                            //AmountToCustomer += HISRevenueLine.Discount;
-                            InvoicePostingBuffer.SetRange("G/L Account", HISRevenueLine."MOU Discount G/L Account");
-                            InvoicePostingBuffer.SetRange("Global Dimension 1 Code", HISRevenueLine."Shortcut Dimension 1 Code");
-                            InvoicePostingBuffer.SetRange("Global Dimension 2 Code", HISRevenueLine."Shortcut Dimension 2 Code");
-                            InvoicePostingBuffer.SetRange("Deferral Code", HISRevenueLine."Shortcut Dimension 3 Code");
-                            if InvoicePostingBuffer.FindFirst() then begin
-                                InvoicePostingBuffer.Amount := InvoicePostingBuffer.Amount + (-HISRevenueLine."MOU Discount");
-                                InvoicePostingBuffer.Modify();
-                            end else begin
-                                InvoicePostingBuffer.Init();
-                                InvoicePostingBuffer."Group ID" := HISRevenueLine."Account No." + ';' + HISRevenueLine."Shortcut Dimension 1 Code" + ';' + HISRevenueLine."Shortcut Dimension 2 Code" + ';MOUDiscount';
-                                InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"G/L Account";
-                                InvoicePostingBuffer."G/L Account" := HISRevenueLine."MOU Discount G/L Account";
-                                InvoicePostingBuffer."Global Dimension 1 Code" := HISRevenueLine."Shortcut Dimension 1 Code";
-                                InvoicePostingBuffer."Global Dimension 2 Code" := HISRevenueLine."Shortcut Dimension 2 Code";
-                                InvoicePostingBuffer."Deferral Code" := HISRevenueLine."Shortcut Dimension 3 Code";
-                                InvoicePostingBuffer.Amount := -HISRevenueLine."MOU Discount";
-                                InvoicePostingBuffer.Insert();
-                            end;
-                        end;
+                        DetailDiscountAmount += Abs(HISRevenueLine.Discount) + Abs(HISRevenueLine."MOU Discount");
                     UNTIL HISRevenueLine.NEXT() = 0;
+
+                InvoicePostingBuffer.Reset();
+                if HISRevenueHeader.Discount <> 0 then begin
+                    HISRevenueHeader.TestField("Discount Type");
+                    DiscountSetup.SetRange(Type, DiscountSetup.Type::Discount);
+                    DiscountSetup.SetRange("Service/Station Head", HISRevenueHeader."Discount Type");
+                    if DiscountSetup.Count() <> 1 then
+                        Error(DiscountMappingErr, HISRevenueHeader."Discount Type", HISRevenueHeader."Document No.");
+                    DiscountSetup.FindFirst();
+                    DiscountSetup.TestField("Account No.");
+
+                    InvoicePostingBuffer.Init();
+                    InvoicePostingBuffer."Group ID" := HeaderDiscountGroupId;
+                    InvoicePostingBuffer."Global Dimension 1 Code" := HISRevenueHeader."Shortcut Dimension 1 Code";
+                    InvoicePostingBuffer."Global Dimension 2 Code" := HISRevenueHeader."Shortcut Dimension 2 Code";
+                    InvoicePostingBuffer."Deferral Code" := HISRevenueHeader."Shortcut Dimension 3 Code";
+                    InvoicePostingBuffer.Amount := Abs(HISRevenueHeader.Discount);
+                    InvoicePostingBuffer.Insert();
+                end;
+
+                HISBillCollection.Reset();
+                HISBillCollection.SetRange("Document No.", HISRevenueHeader."Document No.");
+                HISBillCollection.SetFilter(Amount, '<>0');
+                HISBillCollection.CalcSums(Amount);
+                CollectionAmount := HISBillCollection.Amount;
+                if HISRevenueHeader."Record Type" = HISRevenueHeader."Record Type"::"Revenue Cancel" then
+                    CollectionAmount := -CollectionAmount;
+
+                InvoicePostingBuffer.CalcSums(Amount);
+                JournalBalance := InvoicePostingBuffer.Amount + DetailDiscountAmount + AmountToCustomer + PatientPayble;
+                // A matching header discount can represent the detail total already.
+                if (DetailDiscountAmount <> 0) and (DetailDiscountAmount = Abs(HISRevenueHeader.Discount)) and
+                   (JournalBalance <> 0) and (JournalBalance + CollectionAmount <> 0) and
+                   ((JournalBalance - DetailDiscountAmount = 0) or
+                    (JournalBalance - DetailDiscountAmount + CollectionAmount = 0))
+                then begin
+                    JournalBalance -= DetailDiscountAmount;
+                    DetailDiscountAmount := 0;
+                end;
+
+                // The header patient amount can be before collections or already outstanding.
+                if JournalBalance = 0 then
+                    PatientPayble -= CollectionAmount
+                else
+                    if JournalBalance + CollectionAmount <> 0 then
+                        Error(RevenueBalanceErr, HISRevenueHeader."Document No.", JournalBalance + CollectionAmount);
+
+                if (DetailDiscountAmount <> 0) and HISRevenueLine.FindSet() then
+                    repeat
+                        if HISRevenueLine.Discount <> 0 then begin
+                            AddRevenueDetailDiscount(InvoicePostingBuffer, HISRevenueLine, HISRevenueLine."Discount G/L Account", 'Discount', Abs(HISRevenueLine.Discount));
+                        end;
+                        if HISRevenueLine."MOU Discount" <> 0 then begin
+                            AddRevenueDetailDiscount(InvoicePostingBuffer, HISRevenueLine, HISRevenueLine."MOU Discount G/L Account", 'MOUDiscount', Abs(HISRevenueLine."MOU Discount"));
+                        end;
+                    until HISRevenueLine.Next() = 0;
+
 
                 GenJournalLine.Reset();
                 GenJournalLine.SetRange("Journal Template Name", IntegrationSetupLine."General Journal Template Code");
@@ -3775,22 +3760,27 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         GenJournalLine.VALIDATE("Document No.", HISRevenueHeader."Document No.");
                         GenJournalLine.VALIDATE("Document Date", HISRevenueHeader."Document Date");
                         GenJournalLine.VALIDATE("Posting Date", HISRevenueHeader."Posting Date");
-                        GenJournalLine.VALIDATE("Account Type", GenJournalLine."Account Type"::"G/L Account");
-                        //CGST & SGST
-                        if (invoicepostingbuffer."Tax Group Code" = 'CGST') then begin
-                            HISGLAccountMapping.Reset();
-                            HISGLAccountMapping.SetRange("his code", invoicepostingbuffer."Job No.");
-                            hisglaccountmapping.SetRange("Service/Station Head", invoicepostingbuffer."Tax Area Code");
-                            if hisglaccountmapping.FindFirst() then
-                                GenJournalLine.VALIDATE("Account No.", hisglaccountmapping."CGST G/L Account");
-                        end else if (invoicepostingbuffer."Tax Group Code" = 'SGST') then begin
-                            HISGLAccountMapping.Reset();
-                            HISGLAccountMapping.SetRange("his code", invoicepostingbuffer."Job No.");
-                            hisglaccountmapping.SetRange("Service/Station Head", invoicepostingbuffer."Tax Area Code");
-                            if hisglaccountmapping.FindFirst() then
-                                GenJournalLine.VALIDATE("Account No.", hisglaccountmapping."SGST G/L Account");
-                        end else //CGST & SGST
-                            GenJournalLine.VALIDATE("Account No.", InvoicePostingBuffer."G/L Account");
+                        if InvoicePostingBuffer."Group ID" = HeaderDiscountGroupId then begin
+                            GenJournalLine.Validate("Account Type", DiscountSetup."Account Type");
+                            GenJournalLine.Validate("Account No.", DiscountSetup."Account No.");
+                        end else begin
+                            GenJournalLine.VALIDATE("Account Type", GenJournalLine."Account Type"::"G/L Account");
+                            //CGST & SGST
+                            if (invoicepostingbuffer."Tax Group Code" = 'CGST') then begin
+                                HISGLAccountMapping.Reset();
+                                HISGLAccountMapping.SetRange("his code", invoicepostingbuffer."Job No.");
+                                hisglaccountmapping.SetRange("Service/Station Head", invoicepostingbuffer."Tax Area Code");
+                                if hisglaccountmapping.FindFirst() then
+                                    GenJournalLine.VALIDATE("Account No.", hisglaccountmapping."CGST G/L Account");
+                            end else if (invoicepostingbuffer."Tax Group Code" = 'SGST') then begin
+                                HISGLAccountMapping.Reset();
+                                HISGLAccountMapping.SetRange("his code", invoicepostingbuffer."Job No.");
+                                hisglaccountmapping.SetRange("Service/Station Head", invoicepostingbuffer."Tax Area Code");
+                                if hisglaccountmapping.FindFirst() then
+                                    GenJournalLine.VALIDATE("Account No.", hisglaccountmapping."SGST G/L Account");
+                            end else //CGST & SGST
+                                GenJournalLine.VALIDATE("Account No.", InvoicePostingBuffer."G/L Account");
+                        end;
                         GenJournalLine."Location Code" := HISRevenueHeader."Location Code";
                         GenJournalLine."Your Reference" := HISRevenueHeader."Reference Invoice No.";
                         IF (HISRevenueHeader."Record Type" = HISRevenueHeader."Record Type"::Revenue) AND (HISRevenueHeader."Document Type" = HISRevenueHeader."Document Type"::Invoice) THEN
@@ -3886,11 +3876,6 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                     else
                         GenJournalLine.INSERT();
                 end;
-                settleAmt := 0;
-                HISBillCollection.RESET();
-                HISBillCollection.SETRANGE("Document No.", HISRevenueHeader."Document No.");
-                HISBillCollection.SETFILTER(Amount, '<>0');
-
                 IF HISBillCollection.FINDSET() THEN
                     REPEAT
                         LineNo += 10000;
@@ -3929,13 +3914,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
 
                         GenJournalLine."Location Code" := HISRevenueHeader."Location Code";
                         GenJournalLine."Your Reference" := HISRevenueHeader."Reference Invoice No.";
-                        IF (HISRevenueHeader."Record Type" = HISRevenueHeader."Record Type"::Revenue) AND (HISRevenueHeader."Document Type" = HISRevenueHeader."Document Type"::Invoice) THEN begin
-                            GenJournalLine.VALIDATE(Amount, HISBillCollection.Amount);
-                            settleAmt += HISBillCollection.Amount;
-                        end else begin
-                            GenJournalLine.VALIDATE(Amount, HISBillCollection.Amount);
-                            settleAmt += -HISBillCollection.Amount;
-                        end;
+                        GenJournalLine.Validate(Amount, HISBillCollection.Amount);
                         //GenJournalLine.VALIDATE("Bal. Account Type", GenJournalLine."Bal. Account Type"::Customer);
                         //GenJournalLine.Validate("Bal. Account No.", HISRevenueHeader."Customer No.");
                         if HISRevenueHeader."Shortcut Dimension 1 Code" <> '' then begin
@@ -3968,64 +3947,59 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                     UNTIL HISBillCollection.NEXT() = 0;
 
 
-            end;
+                if PatientPayble <> 0 then begin
+                    LineNo += 10000;
+                    GenJournalLine.INIT();
+                    GenJournalLine.VALIDATE(GenJournalLine."Journal Template Name", IntegrationSetupLine."General Journal Template Code");
+                    GenJournalLine.VALIDATE(GenJournalLine."Journal Batch Name", IntegrationSetupLine."General Journal Batch Code");
+                    GenJournalLine."Line No." := LineNo;
+                    genjournalline."System-Created Entry" := TRUE;
+                    IF (HISRevenueHeader."Record Type" = HISRevenueHeader."Record Type"::Revenue) AND (HISRevenueHeader."Document Type" = HISRevenueHeader."Document Type"::Invoice) THEN
+                        GenJournalLine.VALIDATE("Document Type", GenJournalLine."Document Type"::Invoice)
+                    ELSE
+                        IF (HISRevenueHeader."Record Type" = HISRevenueHeader."Record Type"::"Revenue Cancel") AND (HISRevenueHeader."Document Type" = HISRevenueHeader."Document Type"::"Credit Memo") THEN
+                            GenJournalLine.VALIDATE("Document Type", GenJournalLine."Document Type"::"Credit Memo");
 
+                    GenJournalLine.VALIDATE("Document No.", HISRevenueHeader."Document No.");
+                    GenJournalLine.VALIDATE("Document Date", HISRevenueHeader."Document Date");
+                    GenJournalLine.VALIDATE("Posting Date", HISRevenueHeader."Posting Date");
+                    GenJournalLine.VALIDATE("Account Type", IntegrationSetup."Account Type");
+                    GenJournalLine.VALIDATE("Account No.", IntegrationSetup."Account No.");
+                    GenJournalLine."Location Code" := HISRevenueHeader."Location Code";
+                    GenJournalLine."Your Reference" := HISRevenueHeader."Reference Invoice No.";
+                    IF (HISRevenueHeader."Record Type" = HISRevenueHeader."Record Type"::Revenue) AND (HISRevenueHeader."Document Type" = HISRevenueHeader."Document Type"::Invoice) THEN
+                        GenJournalLine.VALIDATE(Amount, PatientPayble)
+                    else
+                        GenJournalLine.Validate(Amount, -PatientPayble);
+                    //GenJournalLine.VALIDATE("Bal. Account Type", GenJournalLine."Bal. Account Type"::Customer);
+                    //GenJournalLine.Validate("Bal. Account No.", HISRevenueHeader."Customer No.");
+                    if HISRevenueHeader."Shortcut Dimension 1 Code" <> '' then begin
+                        GenJournalLine.VALIDATE("Location Code", HISRevenueHeader."Shortcut Dimension 1 Code");
+                        GenJournalLine.VALIDATE("Shortcut Dimension 1 Code", HISRevenueHeader."Shortcut Dimension 1 Code");
+                    end;
 
-            // change for patient payble amount
-            PatientPayble := PatientPayble - settleAmt;
-            if PatientPayble <> 0 then begin
-                LineNo += 10000;
-                GenJournalLine.INIT();
-                GenJournalLine.VALIDATE(GenJournalLine."Journal Template Name", IntegrationSetupLine."General Journal Template Code");
-                GenJournalLine.VALIDATE(GenJournalLine."Journal Batch Name", IntegrationSetupLine."General Journal Batch Code");
-                GenJournalLine."Line No." := LineNo;
-                genjournalline."System-Created Entry" := TRUE;
-                IF (HISRevenueHeader."Record Type" = HISRevenueHeader."Record Type"::Revenue) AND (HISRevenueHeader."Document Type" = HISRevenueHeader."Document Type"::Invoice) THEN
-                    GenJournalLine.VALIDATE("Document Type", GenJournalLine."Document Type"::Invoice)
-                ELSE
-                    IF (HISRevenueHeader."Record Type" = HISRevenueHeader."Record Type"::"Revenue Cancel") AND (HISRevenueHeader."Document Type" = HISRevenueHeader."Document Type"::"Credit Memo") THEN
-                        GenJournalLine.VALIDATE("Document Type", GenJournalLine."Document Type"::"Credit Memo");
+                    if HISRevenueHeader."Shortcut Dimension 2 Code" <> '' then
+                        GenJournalLine.VALIDATE("Shortcut Dimension 2 Code", GetMappedDimension(HISRevenueHeader."Shortcut Dimension 2 Code"));
 
-                GenJournalLine.VALIDATE("Document No.", HISRevenueHeader."Document No.");
-                GenJournalLine.VALIDATE("Document Date", HISRevenueHeader."Document Date");
-                GenJournalLine.VALIDATE("Posting Date", HISRevenueHeader."Posting Date");
-                GenJournalLine.VALIDATE("Account Type", IntegrationSetup."Account Type");
-                GenJournalLine.VALIDATE("Account No.", IntegrationSetup."Account No.");
-                GenJournalLine."Location Code" := HISRevenueHeader."Location Code";
-                GenJournalLine."Your Reference" := HISRevenueHeader."Reference Invoice No.";
-                IF (HISRevenueHeader."Record Type" = HISRevenueHeader."Record Type"::Revenue) AND (HISRevenueHeader."Document Type" = HISRevenueHeader."Document Type"::Invoice) THEN
-                    GenJournalLine.VALIDATE(Amount, PatientPayble)
-                else
-                    GenJournalLine.Validate(Amount, -PatientPayble);
-                //GenJournalLine.VALIDATE("Bal. Account Type", GenJournalLine."Bal. Account Type"::Customer);
-                //GenJournalLine.Validate("Bal. Account No.", HISRevenueHeader."Customer No.");
-                if HISRevenueHeader."Shortcut Dimension 1 Code" <> '' then begin
-                    GenJournalLine.VALIDATE("Location Code", HISRevenueHeader."Shortcut Dimension 1 Code");
-                    GenJournalLine.VALIDATE("Shortcut Dimension 1 Code", HISRevenueHeader."Shortcut Dimension 1 Code");
+                    GenJournalLine.VALIDATE("External Document No.", HISRevenueHeader."External Document No.");
+
+                    GenJournalLine."E3 HIS Document Type" := HISRevenueHeader."HIS Document Type";
+                    GenJournalLine."E3 UHID" := HISRevenueHeader."UHID";
+                    GenJournalLine."E3 Patient Name" := HISRevenueHeader."Patient Name";
+                    GenJournalLine."E3 Encounter No." := HISRevenueHeader."Encounter No.";
+                    GenJournalLine."E3 Doctor Name" := HISRevenueHeader.Doctor;
+                    GenJournalLine."E3 Speciality" := HISRevenueHeader."Speciality";
+                    GenJournalLine."E3 Sponsor Code" := HISRevenueHeader."Sponsor Code";
+                    GenJournalLine."E3 Sponsor Name" := HISRevenueHeader."Sponsor Name";
+                    GenJournalLine."E3 Payer Code" := HISRevenueHeader."Payer Code";
+                    GenJournalLine."E3 Payer Name" := HISRevenueHeader."Payer Name";
+                    if IntegrationSetup."Rev./Rev.Cancel Direct Post" then
+                        PostGenJnlLine.RunWithCheck(GenJournalLine)
+                    else
+                        GenJournalLine.INSERT();
                 end;
-
-                if HISRevenueHeader."Shortcut Dimension 2 Code" <> '' then
-                    GenJournalLine.VALIDATE("Shortcut Dimension 2 Code", GetMappedDimension(HISRevenueHeader."Shortcut Dimension 2 Code"));
-
-                GenJournalLine.VALIDATE("External Document No.", HISRevenueHeader."External Document No.");
-
-                GenJournalLine."E3 HIS Document Type" := HISRevenueHeader."HIS Document Type";
-                GenJournalLine."E3 UHID" := HISRevenueHeader."UHID";
-                GenJournalLine."E3 Patient Name" := HISRevenueHeader."Patient Name";
-                GenJournalLine."E3 Encounter No." := HISRevenueHeader."Encounter No.";
-                GenJournalLine."E3 Doctor Name" := HISRevenueHeader.Doctor;
-                GenJournalLine."E3 Speciality" := HISRevenueHeader."Speciality";
-                GenJournalLine."E3 Sponsor Code" := HISRevenueHeader."Sponsor Code";
-                GenJournalLine."E3 Sponsor Name" := HISRevenueHeader."Sponsor Name";
-                GenJournalLine."E3 Payer Code" := HISRevenueHeader."Payer Code";
-                GenJournalLine."E3 Payer Name" := HISRevenueHeader."Payer Name";
-                if IntegrationSetup."Rev./Rev.Cancel Direct Post" then
-                    PostGenJnlLine.RunWithCheck(GenJournalLine)
-                else
-                    GenJournalLine.INSERT();
             end;
 
-            // change for patient payble amount
             HISRevenueHeader."Create Revenue" := TRUE;
             if IntegrationSetup."Rev./Rev.Cancel Direct Post" then
                 HISRevenueHeader."Posted Document No." := HISRevenueHeader."Document No.";
@@ -4033,6 +4007,44 @@ codeunit 50000 "E3 HIS Integration Mgmt."
             if IntegrationSetup."Rev./Rev.Cancel Direct Post" then
                 Commit();
         END;
+    end;
+
+    local procedure AddRevenueDetailDiscount(var PostingBuffer: Record "Invoice Posting Buffer" temporary; RevenueLine: Record "E3 HIS Revenue Line"; AccountNo: Code[20]; DiscountKind: Text; DiscountAmount: Decimal)
+    var
+        RevenueSetup: Record "E3 HIS GL Accounts Mapping";
+        GroupId: Text;
+    begin
+        if AccountNo = '' then begin
+            RevenueSetup.SetRange(Type, RevenueSetup.Type::Revenue);
+            RevenueSetup.SetRange("Service/Station Head", HISRevenueHeader."HIS Document Type");
+            RevenueSetup.SetRange("HIS Code", RevenueLine."Service Item Code");
+            RevenueSetup.SetRange(Package, RevenueLine."Package Patient");
+            if RevenueSetup.FindFirst() then
+                if DiscountKind = 'MOUDiscount' then
+                    AccountNo := RevenueSetup."MOU Discount G/L Account"
+                else
+                    AccountNo := RevenueSetup."Discount G/L Account";
+            if AccountNo = '' then
+                Error('Configure the %1 G/L account in HIS Revenue Setup for service item %2 on document %3.', DiscountKind, RevenueLine."Service Item Code", RevenueLine."Document No.");
+        end;
+
+
+        GroupId := AccountNo + ';' + RevenueLine."Shortcut Dimension 1 Code" + ';' +
+            RevenueLine."Shortcut Dimension 2 Code" + ';' + RevenueLine."Shortcut Dimension 3 Code" + ';' + DiscountKind;
+        if PostingBuffer.Get(GroupId) then begin
+            PostingBuffer.Amount += DiscountAmount;
+            PostingBuffer.Modify();
+        end else begin
+            PostingBuffer.Init();
+            PostingBuffer."Group ID" := GroupId;
+            PostingBuffer.Type := PostingBuffer.Type::"G/L Account";
+            PostingBuffer."G/L Account" := AccountNo;
+            PostingBuffer."Global Dimension 1 Code" := RevenueLine."Shortcut Dimension 1 Code";
+            PostingBuffer."Global Dimension 2 Code" := RevenueLine."Shortcut Dimension 2 Code";
+            PostingBuffer."Deferral Code" := RevenueLine."Shortcut Dimension 3 Code";
+            PostingBuffer.Amount := DiscountAmount;
+            PostingBuffer.Insert();
+        end;
     end;
 
     procedure InitHISPurchaseSaleHeader(PurchInvHdr: Record "Purch. Inv. Header")
@@ -4629,7 +4641,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                             end;
                         end;
 
-                        if HISRevenueLine."MOU Discount" <> 0 then begin
+                        if (HISRevenueHeader.Discount = 0) and (HISRevenueLine."MOU Discount" <> 0) then begin
                             //AmountToCustomer += HISRevenueLine.Discount;
                             InvoicePostingBuffer.SetRange("G/L Account", HISRevenueLine."MOU Discount G/L Account");
                             InvoicePostingBuffer.SetRange("Global Dimension 1 Code", HISRevenueLine."Shortcut Dimension 1 Code");
@@ -4999,7 +5011,6 @@ codeunit 50000 "E3 HIS Integration Mgmt."
         myInt: Integer;
         GSTState: Code[2];
         SamePANErr: Label 'From postion 3 to 12 in GST Registration No. should be same as it is in PAN No. so delete and then update it.';
-        HISSettlementStaging: Record "E3 HIS Settlement Staging";
         HISDoctorPayoutEntries: Record "E3 HIS Doctor Payout";
         HISBillCollection: Record "E3 HIS Bill Collection";
         settleAmt: Decimal;

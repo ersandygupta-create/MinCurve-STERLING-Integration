@@ -58,7 +58,17 @@ tableextension 50067 "E3 Purchase & Payable Setup" extends "Purchases & Payables
             DataClassification = CustomerContent;
             TableRelation = "No. Series";
         }
-
+        field(50010; "Budget Nos."; Code[20])
+        {
+            Caption = 'Budget Nos.';
+            DataClassification = CustomerContent;
+            TableRelation = "No. Series";
+        }
+        field(50011; "Allow Purchase Order Invoicing"; Boolean)
+        {
+            Caption = 'Allow Purchase Order Invoicing';
+            DataClassification = CustomerContent;
+        }
 
     }
 

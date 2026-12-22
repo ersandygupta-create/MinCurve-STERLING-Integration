@@ -34,7 +34,7 @@ table 50000 "E3 HIS Master Staging"
             Caption = 'Name 2';
             DataClassification = CustomerContent;
         }
-        field(6; Address; Text[50])
+        field(6; Address; Text[100])
         {
             Caption = 'Address';
             DataClassification = CustomerContent;
@@ -560,6 +560,16 @@ table 50000 "E3 HIS Master Staging"
         field(103; "Response Message"; Text[100])
         {
             Caption = 'Response Message';
+            DataClassification = CustomerContent;
+        }
+        field(104; "Type Of Enterprises"; Enum "E3 Type Of Enterprises")
+        {
+            Caption = 'Type Of Enterprises';
+            DataClassification = CustomerContent;
+        }
+        field(105; "Activity Type"; Enum "E3 Activity Type")
+        {
+            Caption = 'Activity Type';
             DataClassification = CustomerContent;
         }
 

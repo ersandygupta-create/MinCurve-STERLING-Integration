@@ -10,7 +10,7 @@ report 50046 "Vendor Balance Details"
     {
         dataitem(Vendor; Vendor)
         {
-            RequestFilterFields = "No.", "Date Filter";
+            RequestFilterFields = "No.", "E3 MSME Type", "Date Filter";
 
             column(Vendor_No; "No.") { }
             column(Vendor_Name; Name) { }
@@ -19,7 +19,7 @@ report 50046 "Vendor Balance Details"
             column(Filter_Vendor; GetFilter("No.")) { }
             column(Filter_Date; GetFilter("Date Filter")) { }
             column(Filter_PostingGroup; VendorPostingGroupFilter) { }
-
+            column(E3_MSME_Type; "E3 MSME Type") { }
             dataitem(Buffer; "Vend PG Summary Buffer")
             {
                 UseTemporary = true;

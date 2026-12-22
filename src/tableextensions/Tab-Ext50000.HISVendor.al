@@ -96,6 +96,16 @@ tableextension 50000 "E3 HIS Vendor Ext" extends Vendor
 
             end;
         }
+        field(50055; "Type Of Enterprises"; Enum "E3 Type Of Enterprises")
+        {
+            Caption = 'Type Of Enterprises';
+            DataClassification = CustomerContent;
+        }
+        field(50056; "Activity Type"; Enum "E3 Activity Type")
+        {
+            Caption = 'Activity Type';
+            DataClassification = CustomerContent;
+        }
     }
     trigger OnBeforeRename()
     begin

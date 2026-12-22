@@ -23,6 +23,14 @@ page 50069 "E3 Revenue HDR API"
                     Caption = 'SystemId';
                     Editable = false;
                 }
+                field(recordType; Rec."Record Type")
+                {
+                    Caption = 'Record Type';
+                }
+                field(documentType; Rec."Document Type")
+                {
+                    Caption = 'Document Type';
+                }
                 field(documentNo; Rec."Document No.")
                 {
                     Caption = 'Document No.';
@@ -136,6 +144,10 @@ page 50069 "E3 Revenue HDR API"
                 {
                     Caption = 'Discount';
                 }
+                field(discountType; Rec."Discount Type")
+                {
+                    Caption = 'Discount Type';
+                }
                 field(noOfLines; Rec."No. of Lines")
                 {
                     Caption = 'No. of Lines';
@@ -165,26 +177,35 @@ page 50069 "E3 Revenue HDR API"
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     begin
+        case Rec."Document Type" of
+            Rec."Document Type"::Invoice:
+                begin
+                    Rec.Validate("Record Type", Rec."Record Type"::Revenue);
+                end;
 
-        Rec.Validate("Record Type", Rec."Record Type"::Revenue);
-        Rec."Document Type" := Rec."Document Type"::Invoice;
-        //DuplicateCheck();
+            Rec."Document Type"::"Credit Memo":
+                begin
+                    Rec.Validate("Record Type", Rec."Record Type"::"Revenue Cancel");
+                end;
+        end;
+
+        // DuplicateCheck();
+        exit(true);
     end;
 
-    trigger OnNewRecord(BelowxRec: Boolean)
-    begin
-        Rec.Validate("Record Type", Rec."Record Type"::Revenue);
-        Rec."Document Type" := Rec."Document Type"::Invoice;
-        //DuplicateCheck();
-    end;
+    // trigger OnNewRecord(BelowxRec: Boolean)
+    // begin
+    //     // Rec.Validate("Record Type", Rec."Record Type"::Revenue);
+    //     // Rec."Document Type" := Rec."Document Type"::Invoice;
+    // end;
 
     local procedure DuplicateCheck()
     var
         RevenueHeader: Record "E3 HIS Revenue Header";
     begin
         //RevenueHeader.SetFilter("Entry No.", '<>%1', Rec."Entry No.");
-        RevenueHeader.Setrange("Record Type", Rec."Record Type"::Revenue);
-        RevenueHeader.Setrange("Document Type", Rec."Document Type"::Invoice);
+        // RevenueHeader.Setrange("Record Type", Rec."Record Type"::Revenue);
+        // RevenueHeader.Setrange("Document Type", Rec."Document Type"::Invoice);
         RevenueHeader.SetRange("Document No.", Rec."Document No.");
         //if not RevenueHeader.IsEmpty then
         if RevenueHeader.Count >= 1 then

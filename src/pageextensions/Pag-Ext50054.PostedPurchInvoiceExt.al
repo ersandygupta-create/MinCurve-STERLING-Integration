@@ -2,6 +2,14 @@ pageextension 50054 "E3 HIS Posted Purch. Invoice" extends "Posted Purchase Invo
 {
     layout
     {
+        modify("Buy-from Vendor No.")
+        {
+            Editable = Rec."Buy-from Vendor No." = '';
+        }
+        modify("Buy-from Vendor Name")
+        {
+            Editable = Rec."Buy-from Vendor Name" = '';
+        }
         addlast(General)
         {
             field("Store Name"; Rec."Store Name")
@@ -10,6 +18,15 @@ pageextension 50054 "E3 HIS Posted Purch. Invoice" extends "Posted Purchase Invo
                 Caption = 'Store Name';
                 Editable = false;
                 ToolTip = 'Specifies the value of the Store Name field.';
+            }
+        }
+        addbefore("No.")
+        {
+            field("Voucher Type"; Rec."Voucher Type")
+            {
+                ApplicationArea = All;
+                Caption = 'Voucher Type';
+                ToolTip = 'Specifies a value Voucher Type';
             }
         }
     }

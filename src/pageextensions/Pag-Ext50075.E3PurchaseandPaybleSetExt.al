@@ -58,8 +58,18 @@ pageextension 50075 "E3 Purchase & Payable Ext" extends "Purchases & Payables Se
             field("Indent Nos."; Rec."Indent Nos.")
             {
                 ApplicationArea = All;
+                toolTip = 'Indent number Sequence';
             }
-
+            field("Budget Nos."; Rec."Budget Nos.")
+            {
+                ApplicationArea = All;
+                toolTip = 'Budget number Sequence';
+            }
+            field("Allow Purchase Order Invoicing"; Rec."Allow Purchase Order Invoicing")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Allow Purchase Order Invoicing';
+            }
         }
 
     }

@@ -37,6 +37,18 @@ pageextension 50062 "E3 HIS Fixed Assets Card" extends "Fixed Asset Card"
                 ToolTip = 'Nature of Asset';
                 ApplicationArea = All;
             }
+            field("Global Dimension 1 Code"; Rec."Global Dimension 1 Code")
+            {
+                ApplicationArea = All;
+                Caption = 'Global Dimension 1 Code';
+                ToolTip = 'Specifies the Global Dimension 1 Code.';
+            }
+            field("Global Dimension 2 Code"; Rec."Global Dimension 2 Code")
+            {
+                ApplicationArea = All;
+                Caption = 'Dept Code';
+                ToolTip = 'Specifies the Global Dimension 2 Code.';
+            }
 
         }
         addlast(General)
@@ -67,6 +79,39 @@ pageextension 50062 "E3 HIS Fixed Assets Card" extends "Fixed Asset Card"
             {
                 ApplicationArea = All;
                 ToolTip = 'Specifies the Insurance Value.';
+            }
+
+        }
+        addlast(content)
+        {
+            group(Attributes)
+            {
+                field("Category Type"; Rec."Category Type")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the category type of the fixed asset.';
+                }
+                field("Subcategory Type Level1"; Rec."Subcategory Type Level1")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the subcategory type level 1 of the fixed asset.';
+                }
+                field("Subcategory Type Level2"; Rec."Subcategory Type Level2")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the subcategory type level 2 of the fixed asset.';
+                }
+                field("Manufacturer Code"; Rec."Manufacturer Code")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Manufacturer Code';
+                    ToolTip = 'Specifies the manufacturer code.';
+                }
+                field("Criticality Type"; Rec."Criticality Type")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the Criticality Type.';
+                }
             }
         }
         addlast(factboxes)

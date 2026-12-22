@@ -50,6 +50,11 @@ pageextension 50023 "E3 User Setup Ext" extends "User Setup"
                 ApplicationArea = All;
                 ToolTip = 'Specifies the value of the Short Close Indent field.';
             }
+            field("Purchase VendorCode Name Edit"; Rec."Purchase VendorCode Name Edit")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Specifies the value of the Purchase VendorCode Name Edit field.';
+            }
         }
     }
 }
