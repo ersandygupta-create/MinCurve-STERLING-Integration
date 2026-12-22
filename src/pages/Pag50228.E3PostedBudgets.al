@@ -62,4 +62,34 @@ page 50228 "E3 Posted Budgets"
             }
         }
     }
+    actions
+    {
+        area(Processing)
+        {
+            action(ReopenBudget)
+            {
+                AccessByPermission = tabledata "E3 Budget Header" = M;
+                Caption = 'Reopen Budget';
+                Image = ReOpen;
+                ToolTip = 'Reopens the selected posted budget for revision.';
+
+                trigger OnAction()
+                var
+                    BudgetHeader: Record "E3 Budget Header";
+                begin
+                    BudgetHeader := Rec;
+                    BudgetHeader.ReopenBudget();
+                    CurrPage.Update(false);
+                    Page.Run(Page::"E3 Budget Card", BudgetHeader);
+                end;
+            }
+        }
+        area(Promoted)
+        {
+            actionref(ReopenBudget_Promoted; ReopenBudget)
+            {
+            }
+        }
+    }
 }
+

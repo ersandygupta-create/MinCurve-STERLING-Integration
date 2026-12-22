@@ -7,6 +7,7 @@ page 50222 "E3 Budget List"
     UsageCategory = Lists;
     CardPageId = "E3 Budget Card";
     Editable = false;
+    SourceTableView = sorting("Entry No.") order(descending) where(Status = filter(Open | "Pending Approval"));
     RefreshOnActivate = true;
 
     layout

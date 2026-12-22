@@ -183,15 +183,26 @@ table 50055 "E3 Budget Header"
         exit(false);
     end;
 
+    procedure ReopenBudget()
+    begin
+        LockTable();
+        Get("Entry No.");
+        TestField(Status, Status::Posted);
+        Validate(Status, Status::Open);
+        Clear("Posted At");
+        Clear("Posted By");
+        Modify(true);
+    end;
+
     local procedure UpdateWeekDates()
     var
         StartYear: Integer;
         EndYear: Integer;
         FinancialYearStart: Date;
         FinancialYearEnd: Date;
-        MaxWeekNo: Integer;
+        CalendarWeekStart: Date;
         InvalidFinancialYearErr: Label 'Enter the financial year in YYYY-YY format, for example 2026-27.';
-        InvalidWeekNoErr: Label 'Week No. must be between 1 and %1 for financial year %2.', Comment = '%1 = maximum week number, %2 = financial year';
+        InvalidWeekNoErr: Label 'Calendar week %1 does not fall within financial year %2.', Comment = '%1 = calendar week number, %2 = financial year';
     begin
         if ("Financial Year" = '') or ("Week No." = 0) then begin
             Clear("Week Start");
@@ -215,15 +226,33 @@ table 50055 "E3 Budget Header"
 
         FinancialYearStart := DMY2Date(1, 4, StartYear);
         FinancialYearEnd := DMY2Date(31, 3, StartYear + 1);
-        MaxWeekNo := ((FinancialYearEnd - FinancialYearStart) div 7) + 1;
-        if ("Week No." < 1) or ("Week No." > MaxWeekNo) then
-            Error(InvalidWeekNoErr, MaxWeekNo, "Financial Year");
+        if ("Week No." < 1) or ("Week No." > 53) then
+            Error(InvalidWeekNoErr, "Week No.", "Financial Year");
 
-        "Week Start" := FinancialYearStart + (("Week No." - 1) * 7);
-        "Week End" := "Week Start" + 6;
-        if "Week End" > FinancialYearEnd then
-            "Week End" := FinancialYearEnd;
-        "Release Date" := "Week Start" - ((Date2DWY("Week Start", 1) + 1) mod 7);
+        CalendarWeekStart := GetCalendarWeekStart(StartYear, "Week No.");
+        if (CalendarWeekStart + 6 < FinancialYearStart) or
+           (CalendarWeekStart > FinancialYearEnd) or
+           (Date2DWY(CalendarWeekStart, 3) <> StartYear)
+        then begin
+            CalendarWeekStart := GetCalendarWeekStart(StartYear + 1, "Week No.");
+            if (CalendarWeekStart > FinancialYearEnd) or
+               (Date2DWY(CalendarWeekStart, 3) <> StartYear + 1)
+            then
+                Error(InvalidWeekNoErr, "Week No.", "Financial Year");
+        end;
+
+        "Week Start" := CalendarWeekStart;
+        "Week End" := CalendarWeekStart + 6;
+        "Release Date" := CalendarWeekStart - 2;
+    end;
+
+    local procedure GetCalendarWeekStart(CalendarYear: Integer; WeekNo: Integer): Date
+    var
+        JanuaryFourth: Date;
+    begin
+        // January 4 always falls in ISO week 1.
+        JanuaryFourth := DMY2Date(4, 1, CalendarYear);
+        exit(JanuaryFourth - (Date2DWY(JanuaryFourth, 1) - 1) + ((WeekNo - 1) * 7));
     end;
 
     local procedure CheckNoLines(DocumentNo: Code[20])

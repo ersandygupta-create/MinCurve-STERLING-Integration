@@ -14,5 +14,8 @@ permissionset 50002 "E3 Budget Permission"
         codeunit "E3 Budget Approval Mgmt." = X,
         page "E3 Budget List" = X,
         page "E3 Budget Card" = X,
-        page "E3 Budget Lines" = X;
+        page "E3 Budget Lines" = X,
+        tabledata "E3 FY Year" = RIMD,
+        table "E3 FY Year" = X,
+        page "E3 FY Year List" = X;
 }

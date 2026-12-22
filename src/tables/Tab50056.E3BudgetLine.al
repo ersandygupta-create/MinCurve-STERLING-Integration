@@ -99,6 +99,11 @@ table 50056 "E3 Budget Line"
             DataClassification = CustomerContent;
             MinValue = 0;
         }
+        field(14; "Revised Budget"; Decimal)
+        {
+            Caption = 'Revised Budget';
+            DataClassification = CustomerContent;
+        }
     }
 
     keys
