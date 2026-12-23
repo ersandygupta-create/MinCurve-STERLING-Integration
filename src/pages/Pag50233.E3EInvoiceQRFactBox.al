@@ -10,7 +10,7 @@ page 50233 "E3 E-Invoice QR FactBox"
     {
         area(Content)
         {
-            field(QRCodeImage; Rec."QR Code Image")
+            field(QRCodeImage; Rec."QR Code")
             {
                 ApplicationArea = All;
                 Caption = 'QR Code';

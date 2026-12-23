@@ -1,16 +1,43 @@
 codeunit 50040 "E3 E-Invoice Management"
 {
     Permissions = tabledata "E3 e-Invoice Log" = rimd,
-                  tabledata "Sales Invoice Header" = rm;
+                  tabledata "Sales Invoice Header" = rm,
+                  tabledata "Sales Cr.Memo Header" = rm;
 
     trigger OnRun()
     begin
-        GenerateSalesInvoice(SalesInvoiceHeader);
+        if IsInvoice then
+            GenerateSalesInvoice(SalesInvoiceHeader)
+        else
+            GenerateSalesCreditMemo(SalesCrMemoHeader);
     end;
 
     procedure SetSalesInvoice(Invoice: Record "Sales Invoice Header")
     begin
         SalesInvoiceHeader := Invoice;
+        IsInvoice := true;
+    end;
+
+    procedure SetSalesInvHeader(Invoice: Record "Sales Invoice Header")
+    begin
+        SetSalesInvoice(Invoice);
+    end;
+
+    procedure SetCrMemoHeader(CreditMemo: Record "Sales Cr.Memo Header")
+    begin
+        SalesCrMemoHeader := CreditMemo;
+        IsInvoice := false;
+    end;
+
+    procedure BuildLegacyPayload(Invoice: Record "Sales Invoice Header"; CreditMemo: Record "Sales Cr.Memo Header"; InvoiceSelected: Boolean; Setup: Record "E3 E-Invoice Setup"): JsonObject
+    begin
+        EInvoiceConnectionSetup := Setup;
+        if InvoiceSelected then begin
+            SetSalesInvoice(Invoice);
+            exit(BuildPayload(Invoice."No.", Invoice."GST Customer Type", Invoice."Ship-to Code", Invoice."Currency Factor"));
+        end;
+        SetCrMemoHeader(CreditMemo);
+        exit(BuildPayload(CreditMemo."No.", CreditMemo."GST Customer Type", CreditMemo."Ship-to Code", CreditMemo."Currency Factor"));
     end;
 
     var
@@ -39,6 +66,43 @@ codeunit 50040 "E3 E-Invoice Management"
         Payload: JsonObject;
         SalesLinesErr: Label 'The e-invoice supports up to 1000 lines. This document has %1 lines.';
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", 'OnAfterPostSalesDoc', '', false, false)]
+    local procedure GenerateAfterPosting(var SalesHeader: Record "Sales Header"; SalesInvHdrNo: Code[20]; SalesCrMemoHdrNo: Code[20]; CommitIsSuppressed: Boolean; InvtPickPutaway: Boolean; PreviewMode: Boolean)
+    var
+        Setup: Record "E3 E-Invoice Setup";
+        Invoice: Record "Sales Invoice Header";
+        CreditMemo: Record "Sales Cr.Memo Header";
+        Management: Codeunit "E3 E-Invoice Management";
+        PostedDocumentNo: Code[20];
+    begin
+        if PreviewMode or CommitIsSuppressed or InvtPickPutaway then
+            exit;
+        if SalesHeader."GST Customer Type" in [SalesHeader."GST Customer Type"::Unregistered, SalesHeader."GST Customer Type"::" "] then
+            exit;
+        if not Setup.Get('') then
+            exit;
+        if not (Setup."Integration Enabled") then
+            exit;
+
+        if (SalesInvHdrNo <> '') and Invoice.Get(SalesInvHdrNo) then begin
+            if Invoice."IRN Hash" <> '' then
+                exit;
+            Management.SetSalesInvHeader(Invoice);
+            PostedDocumentNo := SalesInvHdrNo;
+        end else
+            if (SalesCrMemoHdrNo <> '') and CreditMemo.Get(SalesCrMemoHdrNo) then begin
+                if CreditMemo."IRN Hash" <> '' then
+                    exit;
+                Management.SetCrMemoHeader(CreditMemo);
+                PostedDocumentNo := SalesCrMemoHdrNo;
+            end else
+                exit;
+
+        if not Management.Run() then
+            if GuiAllowed() then
+                Message('Automatic e-invoice generation failed for %1. %2', PostedDocumentNo, GetLastErrorText());
+    end;
+
     procedure GenerateSalesInvoice(var Invoice: Record "Sales Invoice Header"): Boolean
     begin
         SalesInvoiceHeader := Invoice;
@@ -52,9 +116,12 @@ codeunit 50040 "E3 E-Invoice Management"
 
     procedure GenerateSalesCreditMemo(var CreditMemo: Record "Sales Cr.Memo Header"): Boolean
     begin
-        SalesCrMemoHeader := CreditMemo;
-        IsInvoice := false;
-        exit(Generate(CreditMemo."No.", CreditMemo."Location GST Reg. No.", CreditMemo."GST Customer Type", CreditMemo."Ship-to Code", CreditMemo."Currency Factor"));
+        SetCrMemoHeader(CreditMemo);
+        if not Generate(CreditMemo."No.", CreditMemo."Location GST Reg. No.", CreditMemo."GST Customer Type", CreditMemo."Ship-to Code", CreditMemo."Currency Factor") then
+            exit(false);
+
+        CreditMemo := SalesCrMemoHeader;
+        exit(true);
     end;
 
     local procedure Generate(No: Code[20]; GSTIN: Code[20]; CustomerType: Enum "GST Customer Type"; ShipToCode: Code[10]; CurrencyFactor: Decimal): Boolean
@@ -65,8 +132,8 @@ codeunit 50040 "E3 E-Invoice Management"
         EInvoiceConnectionSetup.Get('');
         EInvoiceConnectionSetup.TestField("Integration Enabled", true);
         EInvoiceConnectionSetup.TestField("Integration Mode");
-        EInvoiceConnectionSetup.TestField("Generate IRN API");
-        if not LowerCase(EInvoiceConnectionSetup."Generate IRN API").StartsWith('https://') then
+        EInvoiceConnectionSetup.TestField("Generate E-Invoice API");
+        if not LowerCase(EInvoiceConnectionSetup."Generate E-Invoice API").StartsWith('https://') then
             Error('The Generate IRN API must use HTTPS.');
         EInvoiceConnectionSetup.TestField("User ID");
         EInvoiceConnectionSetup.TestField(Password);
@@ -84,6 +151,44 @@ codeunit 50040 "E3 E-Invoice Management"
         if GSTIN = '' then
             Error('Enter the location GST registration number for document %1.', No);
 
+        Payload := BuildPayload(No, CustomerType, ShipToCode, CurrencyFactor);
+        Payload.WriteTo(RequestText);
+
+        if IsInvoice then
+            Log."Document Type" := Log."Document Type"::Invoice
+        else
+            Log."Document Type" := Log."Document Type"::"Credit Memo";
+        if IsInvoice then begin
+            SalesInvoiceHeader.LockTable();
+            SalesInvoiceHeader.Get(No);
+            if SalesInvoiceHeader."IRN Hash" <> '' then
+                Error('An IRN has already been issued for document %1.', No);
+        end else begin
+            SalesCrMemoHeader.LockTable();
+            SalesCrMemoHeader.Get(No);
+            SalesCrMemoHeader.TestField("IRN Hash", '');
+        end;
+        Log.LockTable();
+        Log.SetRange("Document Type", Log."Document Type");
+        Log.SetRange("Document No.", No);
+        Log.SetFilter("IRN Status", '%1|%2', Log."IRN Status"::Generated, Log."IRN Status"::Cancelled);
+        if not Log.IsEmpty() then
+            Error('An IRN has already been issued for document %1.', No);
+        Log.SetRange("IRN Status");
+        Log.Init();
+        Log."Document No." := No;
+        Log.GSTIN := GSTIN;
+        Log."Sync Date Time" := CurrentDateTime();
+        while not Log.Insert() do
+            Log."Sync Date Time" += 1;
+        exit(SendForGeneration(Log, RequestText));
+    end;
+
+    local procedure BuildPayload(No: Code[20]; CustomerType: Enum "GST Customer Type"; ShipToCode: Code[10]; CurrencyFactor: Decimal): JsonObject
+    begin
+        Clear(Payload);
+        Clear(Depth);
+        Clear(GlobalStcd);
         DocumentNo := No;
         CurrExRate := 1;
         if CurrencyFactor <> 0 then
@@ -101,35 +206,7 @@ codeunit 50040 "E3 E-Invoice Management"
         WriteEndObject();
         WriteEndArray();
         WriteEndObject();
-        Payload.WriteTo(RequestText);
-
-        if IsInvoice then
-            Log."Document Type" := Log."Document Type"::Invoice
-        else
-            Log."Document Type" := Log."Document Type"::"Credit Memo";
-        if IsInvoice then begin
-            SalesInvoiceHeader.LockTable();
-            SalesInvoiceHeader.Get(No);
-            if SalesInvoiceHeader."IRN Hash" <> '' then
-                Error('An IRN has already been issued for document %1.', No);
-        end else begin
-            SalesCrMemoHeader.LockTable();
-            SalesCrMemoHeader.Get(No);
-        end;
-        Log.LockTable();
-        Log.SetRange("Document Type", Log."Document Type");
-        Log.SetRange("Document No.", No);
-        Log.SetFilter("IRN Status", '%1|%2', Log."IRN Status"::Generated, Log."IRN Status"::Cancelled);
-        if not Log.IsEmpty() then
-            Error('An IRN has already been issued for document %1.', No);
-        Log.SetRange("IRN Status");
-        Log.Init();
-        Log."Document No." := No;
-        Log.GSTIN := GSTIN;
-        Log."Sync Date Time" := CurrentDateTime();
-        while not Log.Insert() do
-            Log."Sync Date Time" += 1;
-        exit(SendForGeneration(Log, RequestText));
+        exit(Payload);
     end;
 
     local procedure WriteFileHeader()
@@ -1582,12 +1659,15 @@ codeunit 50040 "E3 E-Invoice Management"
         Base64: Codeunit "Base64 Convert";
         ResponseText: Text;
         Reply: JsonObject;
+        ResponseToken: JsonToken;
         Details: JsonObject;
         Info: JsonToken;
         Entry: JsonToken;
         Duplicate: JsonObject;
         Output: OutStream;
         Authorization: SecretText;
+        ProviderError: Text;
+        HasJsonResponse: Boolean;
     begin
         Authorization := SecretStrSubstNo('Basic %1', Base64.ToBase64(EInvoiceConnectionSetup."User ID" + ':' + EInvoiceConnectionSetup.Password));
         Client.DefaultRequestHeaders().Add('Authorization', Authorization);
@@ -1595,11 +1675,19 @@ codeunit 50040 "E3 E-Invoice Management"
         Content.GetHeaders(Headers);
         Headers.Remove('Content-Type');
         Headers.Add('Content-Type', 'application/json');
-        if Client.Post(EInvoiceConnectionSetup."Generate IRN API", Content, Response) then begin
+        if Client.Post(EInvoiceConnectionSetup."Generate E-Invoice API", Content, Response) then begin
             Response.Content().ReadAs(ResponseText);
-            if Reply.ReadFrom(ResponseText) then begin
+            HasJsonResponse := ResponseToken.ReadFrom(ResponseText);
+            if HasJsonResponse and TryReadResponseObject(ResponseToken, Reply) then begin
                 Details := ReadObject(Reply, 'RESPONSE');
-                if Response.IsSuccessStatusCode() and (UpperCase(ReadText(Reply, 'STATUS')) = 'SUCCESS') then
+                if Details.Contains('Data') then
+                    Details := ReadObject(Details, 'Data')
+                else
+                    if not Reply.Contains('RESPONSE') then
+                        Details := ReadObject(Reply, 'Data');
+                if (ReadText(Details, 'Irn') = '') and (ReadText(Reply, 'Irn') <> '') then
+                    Details := Reply;
+                if Response.IsSuccessStatusCode() and ((UpperCase(ReadText(Reply, 'STATUS')) = 'SUCCESS') or ((not Reply.Contains('STATUS')) and (ReadText(Details, 'Irn') <> ''))) then
                     StoreIRN(Log, Details)
                 else
                     if Details.Get('InfoDtls', Info) and Info.IsArray() then
@@ -1609,34 +1697,101 @@ codeunit 50040 "E3 E-Invoice Management"
                                 if ReadText(Duplicate, 'InfCd') = 'DUPIRN' then
                                     StoreIRN(Log, ReadObject(Duplicate, 'Desc'));
                             end;
-                if Log.IRN = '' then begin
-                    Log."Process/Error Message" := CopyStr(ReadText(Details, 'ErrorMessage'), 1, MaxStrLen(Log."Process/Error Message"));
-                    if (Log."Process/Error Message" = '') and Details.Get('ErrorDetails', Info) and Info.IsArray() then
-                        foreach Entry in Info.AsArray() do
-                            if Entry.IsObject() and (Log."Process/Error Message" = '') then
-                                Log."Process/Error Message" := CopyStr(ReadText(Entry.AsObject(), 'ErrorMessage'), 1, MaxStrLen(Log."Process/Error Message"));
-                end;
             end;
-            if (Log.IRN = '') and (Log."Process/Error Message" = '') then
-                Log."Process/Error Message" := CopyStr(StrSubstNo('The provider returned HTTP %1 without an IRN.', Response.HttpStatusCode()), 1, MaxStrLen(Log."Process/Error Message"));
+            if (Log.IRN = '') and HasJsonResponse then begin
+                ProviderError := ReadProviderError(ResponseToken);
+                if (ProviderError = '') and ResponseToken.IsArray() then
+                    ProviderError := StrSubstNo('The provider returned a JSON array (HTTP %1). Expected an object with STATUS and RESPONSE.', Response.HttpStatusCode());
+                Log."Error Message" := CopyStr(ProviderError, 1, MaxStrLen(Log."Error Message"));
+            end;
+            if (Log.IRN = '') and (Log."Error Message" = '') then
+                Log."Error Message" := CopyStr(StrSubstNo('The provider returned HTTP %1 without an IRN.', Response.HttpStatusCode()), 1, MaxStrLen(Log."Error Message"));
         end else
-            Log."Process/Error Message" := 'Could not connect to the e-invoice provider.';
+            Log."Error Message" := 'Could not connect to the e-invoice provider.';
 
-        if EInvoiceConnectionSetup."Save Request And Response" then begin
-            Log."Request Json".CreateOutStream(Output, TextEncoding::UTF8);
+        if EInvoiceConnectionSetup."Save Request" then begin
+            Log."Request Payload".CreateOutStream(Output, TextEncoding::UTF8);
             Output.WriteText(RequestText);
             Clear(Output);
-            Log."Response Json".CreateOutStream(Output, TextEncoding::UTF8);
+            Log."Response Payload".CreateOutStream(Output, TextEncoding::UTF8);
             Output.WriteText(ResponseText);
         end;
         if Log.IRN <> '' then begin
             if not RenderQRCodeImage(Log) then
-                Log."Process/Error Message" := 'IRN received. The signed QR image could not be created.';
+                Log."Error Message" := 'IRN received. The signed QR image could not be created.';
             if IsInvoice then
-                UpdatePostedInvoiceEInvoice(Log);
+                UpdatePostedInvoiceEInvoice(Log)
+            else begin
+                SalesCrMemoHeader."IRN Hash" := CopyStr(Log.IRN, 1, MaxStrLen(SalesCrMemoHeader."IRN Hash"));
+                SalesCrMemoHeader.Modify();
+            end;
         end;
         Log.Modify();
         exit(Log.IRN <> '');
+    end;
+
+    local procedure TryReadResponseObject(Token: JsonToken; var Result: JsonObject): Boolean
+    var
+        Entries: JsonArray;
+        Entry: JsonToken;
+    begin
+        if Token.IsObject() then begin
+            Result := Token.AsObject();
+            exit(true);
+        end;
+        if not Token.IsArray() then
+            exit(false);
+
+        Entries := Token.AsArray();
+        if Entries.Count() <> 1 then
+            exit(false);
+        if not Entries.Get(0, Entry) then
+            exit(false);
+        if not Entry.IsObject() then
+            exit(false);
+
+        Result := Entry.AsObject();
+        exit(true);
+    end;
+
+    local procedure ReadProviderError(Token: JsonToken): Text
+    var
+        ErrorObject: JsonObject;
+        Child: JsonToken;
+        Entry: JsonToken;
+        ErrorFields: List of [Text];
+        FieldName: Text;
+        MessageText: Text;
+    begin
+        if Token.IsArray() then begin
+            foreach Entry in Token.AsArray() do begin
+                MessageText := ReadProviderError(Entry);
+                if MessageText <> '' then
+                    exit(MessageText);
+            end;
+            exit('');
+        end;
+        if Token.IsValue() then begin
+            if not Token.AsValue().IsNull() then
+                exit(Token.AsValue().AsText());
+            exit('');
+        end;
+        if not Token.IsObject() then
+            exit('');
+
+        ErrorObject := Token.AsObject();
+        ErrorFields.Add('RESPONSE');
+        ErrorFields.Add('ErrorMessage');
+        ErrorFields.Add('ErrorDetails');
+        ErrorFields.Add('Message');
+        ErrorFields.Add('message');
+        ErrorFields.Add('error');
+        foreach FieldName in ErrorFields do
+            if ErrorObject.Get(FieldName, Child) then begin
+                MessageText := ReadProviderError(Child);
+                if MessageText <> '' then
+                    exit(MessageText);
+            end;
     end;
 
     local procedure UpdatePostedInvoiceEInvoice(var Log: Record "E3 e-Invoice Log")
@@ -1645,8 +1800,8 @@ codeunit 50040 "E3 E-Invoice Management"
         ImageOutput: OutStream;
     begin
         SalesInvoiceHeader."IRN Hash" := CopyStr(Log.IRN, 1, MaxStrLen(SalesInvoiceHeader."IRN Hash"));
-        if Log."QR Code Image".HasValue() then begin
-            Log."QR Code Image".CreateInStream(ImageInput);
+        if Log."QR Code".HasValue() then begin
+            Log."QR Code".CreateInStream(ImageInput);
             SalesInvoiceHeader."QR Code".CreateOutStream(ImageOutput);
             CopyStream(ImageOutput, ImageInput);
             Clear(ImageOutput);
@@ -1669,11 +1824,11 @@ codeunit 50040 "E3 E-Invoice Management"
         if (SalesInvoiceHeader."IRN Hash" <> '') and (SalesInvoiceHeader."IRN Hash" <> Log.IRN) then
             Error('The posted invoice IRN differs from the IRN in the Sterling e-invoice log.');
 
-        Log.CalcFields("QR Code Image", "Signed QR Code");
-        if not Log."QR Code Image".HasValue() then begin
+        Log.CalcFields("QR Code", "Signed QR Code");
+        if not Log."QR Code".HasValue() then begin
             if not RenderQRCodeImage(Log) then
                 Error('Could not create the QR image for invoice %1. Check that the provider returned a signed QR code.', InvoiceNo);
-            Clear(Log."Process/Error Message");
+            Clear(Log."Error Message");
             Log.Modify();
         end;
         UpdatePostedInvoiceEInvoice(Log);
@@ -1701,10 +1856,10 @@ codeunit 50040 "E3 E-Invoice Management"
             exit(false);
 
         ImageBlob.CreateInStream(ImageStream);
-        Log."QR Code Image".CreateOutStream(ImageOutput);
+        Log."QR Code".CreateOutStream(ImageOutput);
         CopyStream(ImageOutput, ImageStream);
         Clear(ImageOutput);
-        exit(Log."QR Code Image".HasValue());
+        exit(Log."QR Code".HasValue());
     end;
 
     [TryFunction]
@@ -1719,26 +1874,38 @@ codeunit 50040 "E3 E-Invoice Management"
     local procedure StoreIRN(var Log: Record "E3 e-Invoice Log"; Details: JsonObject)
     var
         Output: OutStream;
+        SignedInvoice: JsonToken;
+        SignedInvoiceObject: JsonObject;
+        SignedInvoiceText: Text;
     begin
         Log.IRN := CopyStr(ReadText(Details, 'Irn'), 1, MaxStrLen(Log.IRN));
         if Log.IRN = '' then
             exit;
         Log."IRN Status" := Log."IRN Status"::Generated;
         Log."Acknowledgment Number" := CopyStr(ReadText(Details, 'AckNo'), 1, MaxStrLen(Log."Acknowledgment Number"));
-        Log."Acknowledgment Date" := CopyStr(ReadText(Details, 'AckDt'), 1, MaxStrLen(Log."Acknowledgment Date"));
+        //Log."Acknowledgment Date" := CopyStr(ReadText(Details, 'AckDt'), 1, MaxStrLen(Log."Acknowledgment Date"));
         Log."Signed QR Code".CreateOutStream(Output, TextEncoding::UTF8);
         Output.WriteText(ReadText(Details, 'SignedQRCode'));
         Clear(Output);
         Log."Signed Invoice".CreateOutStream(Output, TextEncoding::UTF8);
-        Output.WriteText(ReadText(Details, 'SignedInvoice'));
+        if Details.Get('SignedInvoice', SignedInvoice) and SignedInvoice.IsObject() then begin
+            SignedInvoiceObject := SignedInvoice.AsObject();
+            SignedInvoiceObject.WriteTo(SignedInvoiceText);
+            Output.WriteText(SignedInvoiceText);
+        end else
+            Output.WriteText(ReadText(Details, 'SignedInvoice'));
     end;
 
-    local procedure ReadObject(Parent: JsonObject; Name: Text) Result: JsonObject
+    local procedure ReadObject(Parent: JsonObject; Name: Text): JsonObject
     var
         Token: JsonToken;
+        ResponseObject: JsonObject;
     begin
-        if Parent.Get(Name, Token) and Token.IsObject() then
-            Result := Token.AsObject();
+        if Parent.Get(Name, Token) then
+            if TryReadResponseObject(Token, ResponseObject) then
+                exit(ResponseObject);
+        Clear(ResponseObject);
+        exit(ResponseObject);
     end;
 
     local procedure ReadText(Parent: JsonObject; Name: Text): Text

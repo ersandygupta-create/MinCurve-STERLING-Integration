@@ -5,93 +5,104 @@ table 50060 "E3 E-Invoice Setup"
 
     fields
     {
-        field(1; "Primary Key"; Code[10])
+        field(1; "Primary Key"; Integer)
         {
             Caption = 'Primary Key';
         }
-        field(2; "Integration Enabled"; Boolean)
+        field(2; "Integration Mode"; Option)
+        {
+            Caption = 'Integration Mode';
+            OptionMembers = Sandbox,Production;
+        }
+        field(3; "Integration Enabled"; Boolean)
         {
             Caption = 'Integration Enabled';
         }
-        field(3; "Auto Generate E-Invoice"; Boolean)
+        field(4; "Auto Sync Enabled"; Boolean)
         {
-            Caption = 'Auto Generate E-Invoice';
+            Caption = 'Auto Sync Enabled';
         }
-        field(4; "Show Schema Messsage"; Boolean)
+        field(5; "Show Payload"; Boolean)
         {
-            Caption = 'Show Schema Messsage';
+            Caption = 'Show Payload';
         }
-        field(5; "Save Request And Response"; Boolean)
+        field(6; "User GSTN"; Code[20])
         {
-            Caption = 'Save Request And Response';
+            Caption = 'User GSTN';
         }
-        field(6; "Integration Mode"; Option)
-        {
-            Caption = 'Integration Mode';
-            OptionMembers = " ",Sandbox,Production;
-        }
-        field(10; "User ID"; Text[150])
+        field(7; "User ID"; Text[250])
         {
             Caption = 'User ID';
         }
-        field(11; "Password"; Text[50])
+        field(8; "Password"; Text[100])
         {
             Caption = 'Password';
             ExtendedDatatype = Masked;
         }
-        field(12; "Demo Post Code"; Code[6])
+        field(9; "Base URL"; Text[250])
         {
-            Caption = 'Demo Post Code';
+            Caption = 'Base URL';
+
+            trigger OnValidate()
+            begin
+                "Generate E-Invoice API" := OperationUrl('generate');
+                "Cancel E-Invoice API" := OperationUrl('cancel');
+                "Get E-Invoice by IRN API" := OperationUrl('GETIRN');
+                "Generate E-Waybill by IRN API" := OperationUrl('generate_ewaybill');
+                "Get E-Waybill Details API" := OperationUrl('GETEWAYBILLBYIRN');
+                "Get E-Invoice Details API" := OperationUrl('GetIRNByDocDetails');
+            end;
         }
-        field(13; "Demo City"; Text[50])
-        {
-            Caption = 'Demo City';
-        }
-        field(14; "Demo GSTIN"; Code[15])
-        {
-            Caption = 'Demo GSTIN';
-        }
-        field(15; "Host"; Text[150])
-        {
-            Caption = 'Host';
-        }
-        field(16; "Generate IRN API"; Text[250])
-        {
-            Caption = 'Generate IRN API';
-        }
-        field(17; "Cancel IRN API"; Text[250])
-        {
-            Caption = 'Cancel IRN API';
-        }
-        field(18; "Get Invoice by IRN API"; Text[250])
-        {
-            Caption = 'Get Invoice by IRN API';
-        }
-        field(19; "Generate E-Waybill by IRN API"; Text[250])
-        {
-            Caption = 'Generate E-Waybill by IRN API';
-        }
-        field(20; "Get E-Waybill Details API"; Text[250])
-        {
-            Caption = 'Get E-Waybill Details API';
-        }
-        field(21; "E-Invoice by Doc. Details API"; Text[250])
-        {
-            Caption = 'E-Invoice by Doc. Details API';
-        }
-        field(22; "Authentication API"; Text[250])
+        field(10; "Authentication API"; Text[250])
         {
             Caption = 'Authentication API';
         }
-        field(25; "E-Waybill by IRN Enabled"; Boolean)
+        field(11; "Generate E-Invoice API"; Text[250])
         {
-            Caption = 'E-Waybill by IRN Enabled';
+            Caption = 'Generate E-Invoice API';
         }
-        field(26; "Group Line Items"; Boolean)
+        field(12; "Cancel E-Invoice API"; Text[250])
         {
-            Caption = 'Group Line Items';
+            Caption = 'Cancel E-Invoice API';
+        }
+        field(13; "Get E-Invoice by IRN API"; Text[250])
+        {
+            Caption = 'Get E-Invoice by IRN API';
+        }
+        field(14; "Generate E-Waybill by IRN API"; Text[250])
+        {
+            Caption = 'Generate E-Waybill by IRN API';
+        }
+        field(15; "Get E-Waybill Details API"; Text[250])
+        {
+            Caption = 'Get E-Waybill Details API';
+        }
+        field(16; "Get E-Invoice Details API"; Text[250])
+        {
+            Caption = 'Get E-Invoice Details API';
+        }
+        field(17; "Save Request"; Boolean)
+        {
+            Caption = 'Save Request';
+        }
+        field(18; "Save Path"; Text[250])
+        {
+            Caption = 'Save Path';
+        }
+        field(19; "Demo City"; Text[50])
+        {
+            Caption = 'Demo City';
+        }
+        field(20; "Demo Post Code"; Code[10])
+        {
+            Caption = 'Demo Post Code';
+        }
+        field(21; "Demo GSTIN"; Code[16])
+        {
+            Caption = 'Demo GSTIN';
         }
     }
+
     keys
     {
         key(PK; "Primary Key")
@@ -99,5 +110,20 @@ table 50060 "E3 E-Invoice Setup"
             Clustered = true;
         }
     }
-}
 
+    local procedure OperationUrl(Operation: Text): Text[250]
+    var
+        Separator: Text[1];
+        Url: Text;
+    begin
+        if "Base URL" = '' then
+            exit('');
+        Separator := '?';
+        if "Base URL".Contains('?') then
+            Separator := '&';
+        Url := "Base URL" + Separator + 'type=' + Operation;
+        if StrLen(Url) > MaxStrLen("Base URL") then
+            Error('The operation URL exceeds 250 characters.');
+        exit(CopyStr(Url, 1, MaxStrLen("Base URL")));
+    end;
+}

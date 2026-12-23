@@ -33,7 +33,7 @@ page 50232 "E3 e-Invoice Logs"
                 field(IRN; Rec.IRN) { ApplicationArea = All; }
                 field("Acknowledgment Number"; Rec."Acknowledgment Number") { ApplicationArea = All; }
                 field("Acknowledgment Date"; Rec."Acknowledgment Date") { ApplicationArea = All; }
-                field("Process/Error Message"; Rec."Process/Error Message")
+                field("Process/Error Message"; Rec."Error Message")
                 {
                     ApplicationArea = All;
                 }
@@ -47,19 +47,19 @@ page 50232 "E3 e-Invoice Logs"
             action(ShowRequest)
             {
                 ApplicationArea = All;
-                Caption = 'Show Request Json';
+                Caption = 'Show Request Payload';
                 trigger OnAction()
                 var
                     JsonStream: InStream;
                     JsonText: Text;
                     JsonLine: Text;
                 begin
-                    Rec.CalcFields("Request Json");
-                    if not Rec."Request Json".HasValue() then begin
-                        Message('No request JSON is available.');
+                    Rec.CalcFields("Request Payload");
+                    if not Rec."Request Payload".HasValue() then begin
+                        Message('No Request Payload is available.');
                         exit;
                     end;
-                    Rec."Request Json".CreateInStream(JsonStream, TextEncoding::UTF8);
+                    Rec."Request Payload".CreateInStream(JsonStream, TextEncoding::UTF8);
                     while not JsonStream.EOS() do begin
                         JsonStream.ReadText(JsonLine);
                         JsonText += JsonLine;
@@ -77,12 +77,12 @@ page 50232 "E3 e-Invoice Logs"
                     JsonText: Text;
                     JsonLine: Text;
                 begin
-                    Rec.CalcFields("Response Json");
-                    if not Rec."Response Json".HasValue() then begin
+                    Rec.CalcFields("Response Payload");
+                    if not Rec."Response Payload".HasValue() then begin
                         Message('No response JSON is available.');
                         exit;
                     end;
-                    Rec."Response Json".CreateInStream(JsonStream, TextEncoding::UTF8);
+                    Rec."Response Payload".CreateInStream(JsonStream, TextEncoding::UTF8);
                     while not JsonStream.EOS() do begin
                         JsonStream.ReadText(JsonLine);
                         JsonText += JsonLine;

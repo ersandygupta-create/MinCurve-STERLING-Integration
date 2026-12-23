@@ -48,7 +48,7 @@ pageextension 50084 "E3 Posted Sales Invoices" extends "Posted Sales Invoices"
                                 if Log."IRN Status" = Log."IRN Status"::Generated then
                                     GeneratedCount += 1
                                 else
-                                    LastError := StrSubstNo('%1: %2', Invoice."No.", Log."Process/Error Message");
+                                    LastError := StrSubstNo('%1: %2', Invoice."No.", Log."Error Message");
                         end else
                             LastError := StrSubstNo('%1: %2', Invoice."No.", GetLastErrorText());
                     until Invoice.Next() = 0;
