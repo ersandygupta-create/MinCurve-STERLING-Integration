@@ -17,12 +17,7 @@ table 50039 "E3 Voucher Type"
             Caption = 'Description';
             DataClassification = ToBeClassified;
         }
-        field(3; "Finance Doc. No."; Code[20])
-        {
-            Caption = 'Finance Doc. No.';
-            DataClassification = CustomerContent;
-            TableRelation = "No. Series".Code;
-        }
+
     }
 
     keys

@@ -15,7 +15,7 @@ codeunit 50058 "E3 GRN Invoice Management"
         CreatedInvoicesText: Text;
     begin
         CapLinesToProcess.CopyFilters(capitalizationLines);
-        CapLinesToProcess.SetRange("Purchase Invoice Created", false);
+        // CapLinesToProcess.SetRange("Purchase Invoice Created", false);
         CapLinesToProcess.SetCurrentKey("PO No.");
         CapLinesToProcess.SetAscending("PO No.", true);
 
@@ -41,9 +41,9 @@ codeunit 50058 "E3 GRN Invoice Management"
                     if CreatedInvoicesText <> '' then
                         CreatedInvoicesText += '\';
                     CreatedInvoicesText += StrSubstNo(
-                        '- Inv: %1 (PO: %2, Vendor: %3)',
+                        '- Inv: %1 (Capitalization Fixed assets no : %2, Vendor: %3)',
                         PurchHeader."No.",
-                        CurrentPONo,
+                        CapLinesToProcess."Reference Asset No.",
                         PurchHeader."Buy-from Vendor No."
                     );
                 end;
@@ -51,9 +51,9 @@ codeunit 50058 "E3 GRN Invoice Management"
         until CapLinesToProcess.Next() = 0;
 
         if InvoiceCount > 0 then
-            Message('%1 Purchase Invoice(s) created successfully from selected receipts:\%2', InvoiceCount, CreatedInvoicesText)
+            Message('%1 Purchase Invoice(s) created successfully from selected capitalization line:\%2', InvoiceCount, CreatedInvoicesText)
         else
-            Message('No Purchase Invoices were created for selected receipts.');
+            Message('No Purchase Invoices were created for selected capitalization line.');
     end;
 
     local procedure CreateInvoiceForPONo(var PONoLines: Record "E3 Capitalization Line"; var PurchHeader: Record "Purchase Header"): Boolean
@@ -118,8 +118,8 @@ codeunit 50058 "E3 GRN Invoice Management"
             // PurchLine."Line No." := PurchLine.GetNextPurchLineNo(PurchHeader);
 
             // Copy base fields from the PO line first, then re-validate key fields
-            PurchLine.Type := PurchLineRec.Type;
-            PurchLine.Validate("No.", PurchLineRec."No.");
+            PurchLine.Type := PurchLine.Type::"Fixed Asset";
+            PurchLine.Validate("No.", PONoLines."Reference Asset No.");
             PurchLine."Variant Code" := PurchLineRec."Variant Code";
             PurchLine.Description := PurchLineRec.Description;
             PurchLine."Description 2" := PurchLineRec."Description 2";
@@ -144,8 +144,8 @@ codeunit 50058 "E3 GRN Invoice Management"
             PurchLine."Shortcut Dimension 1 Code" := PurchLineRec."Shortcut Dimension 1 Code";
             PurchLine."Shortcut Dimension 2 Code" := PurchLineRec."Shortcut Dimension 2 Code";
             PurchLine."Dimension Set ID" := PurchLineRec."Dimension Set ID";
-            PurchLine."Receipt No." := PONoLines."Receipt No."; // if your table stores GRN No.
-                                                                //  PurchLine."Receipt Line No." := PONoLines."Receipt Line No.";
+            //  PurchLine."Receipt No." := PONoLines."Receipt No."; // if your table stores GRN No.
+            //  PurchLine."Receipt Line No." := PONoLines."Receipt Line No.";
 
             PurchLine.Insert(true);
             LineNo += 10000;
