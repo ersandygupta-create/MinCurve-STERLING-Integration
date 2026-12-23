@@ -7,7 +7,7 @@ pageextension 50085 "E3 Posted Sales Credit Memos" extends "Posted Sales Credit 
             action(E3GenerateEInvoice)
             {
                 ApplicationArea = All;
-                Caption = 'Generate e-Invoice';
+                Caption = 'Generate IRN (MindCurve)';
                 Image = CreateElectronicReminder;
                 ToolTip = 'Request an IRN for the current posted sales credit memo.';
 

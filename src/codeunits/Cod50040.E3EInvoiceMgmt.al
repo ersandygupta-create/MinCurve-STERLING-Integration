@@ -64,6 +64,7 @@ codeunit 50040 "E3 E-Invoice Management"
         IsArray: array[8] of Boolean;
         PropertyNames: array[8] of Text;
         Payload: JsonObject;
+        SupressMessages: Boolean;
         SalesLinesErr: Label 'The e-invoice supports up to 1000 lines. This document has %1 lines.';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", 'OnAfterPostSalesDoc', '', false, false)]
@@ -79,7 +80,7 @@ codeunit 50040 "E3 E-Invoice Management"
             exit;
         if SalesHeader."GST Customer Type" in [SalesHeader."GST Customer Type"::Unregistered, SalesHeader."GST Customer Type"::" "] then
             exit;
-        if not Setup.Get('') then
+        if not Setup.Get('0') then
             exit;
         if not (Setup."Integration Enabled") then
             exit;
@@ -129,7 +130,7 @@ codeunit 50040 "E3 E-Invoice Management"
         Log: Record "E3 e-Invoice Log";
         RequestText: Text;
     begin
-        EInvoiceConnectionSetup.Get('');
+        EInvoiceConnectionSetup.Get('0');
         EInvoiceConnectionSetup.TestField("Integration Enabled", true);
         EInvoiceConnectionSetup.TestField("Integration Mode");
         EInvoiceConnectionSetup.TestField("Generate E-Invoice API");
@@ -551,7 +552,7 @@ codeunit 50040 "E3 E-Invoice Management"
                 StateName := '';
                 Pin := COPYSTR("Bill-to Post Code", 1, 6);
                 SalesInvoiceLine.SETRANGE("Document No.", "No.");
-                SalesInvoiceLine.SETFILTER(Type, '<>%1', SalesInvoiceLine.Type::" ");
+                SalesInvoiceLine.SetFilter(Type, '<>0');
                 IF SalesInvoiceLine.FINDFIRST THEN
                     IF SalesInvoiceLine."GST Place of Supply" = SalesInvoiceLine."GST Place of Supply"::"Bill-to Address" THEN BEGIN
                         IF NOT ("GST Customer Type" = "GST Customer Type"::Export) THEN BEGIN
@@ -1191,7 +1192,7 @@ codeunit 50040 "E3 E-Invoice Management"
         LineSlNo := 0;
         IF IsInvoice THEN BEGIN
             SalesInvoiceLine.SETRANGE("Document No.", DocumentNo);
-            SalesInvoiceLine.SETFILTER(Type, '<>%1', SalesInvoiceLine.Type::" ");
+            SalesInvoiceLine.SetFilter(Type, '<>0');
             SalesInvoiceLine.SetFilter(Quantity, '<>0');
             SalesInvoiceLine.SetRange("System-Created Entry", false);
             if SalesInvoiceLine.IsEmpty() then
@@ -1988,4 +1989,5 @@ codeunit 50040 "E3 E-Invoice Management"
         else
             Objects[Depth].Add(PropertyNames[Depth], Token);
     end;
+
 }

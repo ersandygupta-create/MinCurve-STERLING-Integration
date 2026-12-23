@@ -68,6 +68,21 @@ page 50231 "E3 E-Invoice Setup"
                 {
                 }
             }
+            group(Demo)
+            {
+                field("Demo GSTIN"; Rec."Demo GSTIN")
+                {
+                    ApplicationArea = All;
+                }
+                field("Demo City"; Rec."Demo City")
+                {
+                    ApplicationArea = All;
+                }
+                field("Demo Post Code"; Rec."Demo Post Code")
+                {
+                    ApplicationArea = All;
+                }
+            }
         }
     }
 

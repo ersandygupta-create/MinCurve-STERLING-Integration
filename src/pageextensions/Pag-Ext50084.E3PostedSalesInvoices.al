@@ -16,47 +16,65 @@ pageextension 50084 "E3 Posted Sales Invoices" extends "Posted Sales Invoices"
     {
         addlast(Processing)
         {
-            action(E3GenerateEInvoice)
+            action("Generate e-Invoice")
             {
-                ApplicationArea = All;
                 Caption = 'Generate e-Invoice';
                 Image = CreateElectronicReminder;
-                ToolTip = 'Request an IRN for each selected posted sales invoice.';
+                Promoted = true;
+                PromotedCategory = Process;
+                PromotedIsBig = true;
+                ApplicationArea = All;
 
                 trigger OnAction()
                 var
-                    Invoice: Record "Sales Invoice Header";
-                    Log: Record "E3 e-Invoice Log";
-                    Management: Codeunit "E3 E-Invoice Management";
-                    SelectedCount: Integer;
-                    GeneratedCount: Integer;
-                    LastError: Text;
+                    eInvoice: Codeunit 50040;
+                    PostedInvoice: Record "Sales Invoice Header";
+                    EInvoiceLog: Record "E3 e-Invoice Log";
+                    LastIssue: Text;
+                    LastCallStack: Text;
+                    TotalRecToProcess: Integer;
+                    NoOfRecProcessed: Integer;
+                    Win: Dialog;
+                    ProcessingMsg: Label 'Processing #1################################';
                 begin
-                    CurrPage.SetSelectionFilter(Invoice);
-                    if not Invoice.FindSet() then
-                        exit;
-
-                    repeat
-                        SelectedCount += 1;
-                        Clear(Management);
-                        ClearLastError();
-                        Management.SetSalesInvoice(Invoice);
-                        if Management.Run() then begin
-                            Log.SetRange("Document Type", Log."Document Type"::Invoice);
-                            Log.SetRange("Document No.", Invoice."No.");
-                            if Log.FindLast() then
-                                if Log."IRN Status" = Log."IRN Status"::Generated then
-                                    GeneratedCount += 1
-                                else
-                                    LastError := StrSubstNo('%1: %2', Invoice."No.", Log."Error Message");
-                        end else
-                            LastError := StrSubstNo('%1: %2', Invoice."No.", GetLastErrorText());
-                    until Invoice.Next() = 0;
-
-                    if LastError = '' then
-                        Message('Generated e-invoices for %1 of %2 selected invoices.', GeneratedCount, SelectedCount)
-                    else
-                        Message('Generated e-invoices for %1 of %2 selected invoices. Last issue: %3', GeneratedCount, SelectedCount, LastError);
+                    CurrPage.SETSELECTIONFILTER(SalesInvHeader);
+                    IF SalesInvHeader.FINDSET THEN BEGIN
+                        if GuiAllowed() then
+                            Win.Open(ProcessingMsg);
+                        TotalRecToProcess := SalesInvHeader.COUNT;
+                        REPEAT
+                            if GuiAllowed() then
+                                Win.Update(1, SalesInvHeader."No.");
+                            CLEAR(eInvoice);
+                            ClearLastError();
+                            eInvoice.SetSalesInvHeader(SalesInvHeader);
+                            if eInvoice.Run() then begin
+                                PostedInvoice.Get(SalesInvHeader."No.");
+                                if PostedInvoice."IRN Hash" <> '' then
+                                    NoOfRecProcessed += 1
+                                else begin
+                                    Clear(LastCallStack);
+                                    EInvoiceLog.SetRange("Document Type", EInvoiceLog."Document Type"::Invoice);
+                                    EInvoiceLog.SetRange("Document No.", SalesInvHeader."No.");
+                                    if EInvoiceLog.FindLast() and (EInvoiceLog."Error Message" <> '') then
+                                        LastIssue := StrSubstNo('%1: %2', SalesInvHeader."No.", EInvoiceLog."Error Message")
+                                    else
+                                        LastIssue := StrSubstNo('%1: No IRN was saved. Check the e-invoice log.', SalesInvHeader."No.");
+                                end;
+                            end else begin
+                                LastIssue := StrSubstNo('%1: %2', SalesInvHeader."No.", GetLastErrorText());
+                                LastCallStack := GetLastErrorCallStack();
+                            end;
+                        UNTIL SalesInvHeader.NEXT = 0;
+                        if GuiAllowed() then
+                            Win.Close();
+                        if LastIssue = '' then
+                            Message('Generated IRNs for %1 of %2 selected invoices.', NoOfRecProcessed, TotalRecToProcess)
+                        else if LastCallStack = '' then
+                            Message('Generated IRNs for %1 of %2 selected invoices. Last issue: %3', NoOfRecProcessed, TotalRecToProcess, LastIssue)
+                        else
+                            Message('Generated IRNs for %1 of %2 selected invoices. Last issue: %3\AL call stack:\%4', NoOfRecProcessed, TotalRecToProcess, LastIssue, LastCallStack);
+                    END;
                 end;
             }
             action(E3ShowEInvoiceLog)
@@ -69,4 +87,6 @@ pageextension 50084 "E3 Posted Sales Invoices" extends "Posted Sales Invoices"
             }
         }
     }
+    var
+        SalesInvHeader: Record "Sales Invoice Header";
 }
