@@ -1,5 +1,9 @@
 codeunit 50036 "E3 Budget Approval Mgmt."
 {
+    var
+        BudgetDocumentCodeTxt: Label 'BUDGETDOC', Locked = true;
+        BudgetApprWorkflowCodeTxt: Label 'BUDGETAPW', Locked = true;
+
     [IntegrationEvent(false, false)]
     procedure OnSendBudgetDocForApproval(var E3BudgetHeader: Record "E3 Budget Header")
     begin
@@ -36,6 +40,33 @@ codeunit 50036 "E3 Budget Approval Mgmt."
         exit(UpperCase('RunWorkflowOnCancelBudgetApprovalRequest'));
     end;
 
+    local procedure GetBudgetCategoryCode(): Code[20]
+    begin
+        exit('BUDGET');
+    end;
+
+    procedure IsDraft(BudgetHeader: Record "E3 Budget Header"): Boolean
+    begin
+        exit(BudgetHeader.Status in [BudgetHeader.Status::Created, BudgetHeader.Status::Open]);
+    end;
+
+    local procedure IsBudgetApprovalsWorkflowEnabled(var E3BudgetHeader: Record "E3 Budget Header"): Boolean
+    var
+        Workflow: Record Workflow;
+        WorkflowManagement: Codeunit "Workflow Management";
+    begin
+        if not IsDraft(E3BudgetHeader) then
+            exit(false);
+
+        if WorkflowManagement.CanExecuteWorkflow(E3BudgetHeader, RunWorkflowOnSendBudgetDocForApprovalCode()) then
+            exit(true);
+
+        // Fallback: verify an active, enabled workflow exists in the current company for BUDGET category.
+        Workflow.SetRange(Category, GetBudgetCategoryCode());
+        Workflow.SetRange(Enabled, true);
+        exit(not Workflow.IsEmpty());
+    end;
+
     local procedure InsertBudgetDetailReqPageFields()
     var
         E3BudgetHeader: Record "E3 Budget Header";
@@ -62,8 +93,20 @@ codeunit 50036 "E3 Budget Approval Mgmt."
         WorkflowSetup: Codeunit "Workflow Setup";
         BlankDateFormula: DateFormula;
     begin
-        WorkflowSetup.InitWorkflowStepArgument(WorkflowStepArgument, WorkflowStepArgument."Approver Type"::Approver, WorkflowStepArgument."Approver Limit Type"::"Approver Chain", 0, '', BlankDateFormula, true);
-        WorkflowSetup.InsertDocApprovalWorkflowSteps(Workflow, BuildBudgetConditions(E3BudgetHeader.Status::Open), RunWorkflowOnSendBudgetDocForApprovalCode(), BuildBudgetConditions(E3BudgetHeader.Status::"Pending Approval"), RunWorkflowOnCancelBudgetApprovalRequestCode(), WorkflowStepArgument, true);
+        WorkflowSetup.InitWorkflowStepArgument(
+            WorkflowStepArgument,
+            WorkflowStepArgument."Approver Type"::Approver,
+            WorkflowStepArgument."Approver Limit Type"::"Approver Chain",
+            0, '', BlankDateFormula, true);
+
+        WorkflowSetup.InsertDocApprovalWorkflowSteps(
+            Workflow,
+            BuildBudgetConditions(E3BudgetHeader.Status::Open),
+            RunWorkflowOnSendBudgetDocForApprovalCode(),
+            BuildBudgetConditions(E3BudgetHeader.Status::"Pending Approval"),
+            RunWorkflowOnCancelBudgetApprovalRequestCode(),
+            WorkflowStepArgument,
+            true);
     end;
 
     local procedure BuildBudgetConditions(Status: Enum "Approval Status"): Text
@@ -71,38 +114,31 @@ codeunit 50036 "E3 Budget Approval Mgmt."
         E3BudgetHeader: Record "E3 Budget Header";
         BudgetLines: Record "E3 Budget Line";
         WorkflowSetup: Codeunit "Workflow Setup";
-        BudgetCondnTxt: label '<?xml version="1.0" encoding="utf-8" standalone="yes"?><ReportParameters><DataItems><DataItem name="Budget Header">%1</DataItem><DataItem name="Budget Line">%2</DataItem></DataItems></ReportParameters>', Comment = '%1 Header, %2 Line';
+        BudgetCondnTxt: Label '<?xml version="1.0" encoding="utf-8" standalone="yes"?><ReportParameters><DataItems><DataItem name="E3 Budget Header">%1</DataItem><DataItem name="E3 Budget Line">%2</DataItem></DataItems></ReportParameters>', Comment = '%1 Header, %2 Line', Locked = true;
     begin
+        E3BudgetHeader.Reset();
+        BudgetLines.Reset();
+
         if Status = Status::Open then
             E3BudgetHeader.SetFilter(Status, '%1|%2', Status::Open, Status::Created)
         else
             E3BudgetHeader.SetRange(Status, Status);
-        exit(StrSubstNo(BudgetCondnTxt, WorkflowSetup.Encode(E3BudgetHeader.GetView(FALSE)), WorkflowSetup.Encode(BudgetLines.GetView(FALSE))));
-    end;
 
-    local procedure GetBudgetCategoryCode(): Code[20]
-    begin
-        exit('BUDGET');
-    end;
-
-    local procedure IsBudgetApprovalsWorkflowEnabled(var E3BudgetHeader: Record "E3 Budget Header"): Boolean
-    var
-        WorkflowManagement: Codeunit "Workflow Management";
-    begin
-        if not IsDraft(E3BudgetHeader) then
-            exit(false);
-        exit(WorkflowManagement.CanExecuteWorkflow(E3BudgetHeader, RunWorkflowOnSendBudgetDocForApprovalCode()));
+        exit(StrSubstNo(
+            BudgetCondnTxt,
+            WorkflowSetup.Encode(E3BudgetHeader.GetView(false)),
+            WorkflowSetup.Encode(BudgetLines.GetView(false))));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Workflow Event Handling", 'OnAddWorkflowEventsToLibrary', '', false, false)]
     local procedure AddBudgetEventsToLibrary()
     var
-        WorkflowEventhandling: Codeunit "Workflow Event Handling";
+        WorkflowEventHandling: Codeunit "Workflow Event Handling";
         BudgetDocSendForApprovalEventDescTxt: Label 'Approval of a budget is requested.';
         BudgetDocApprReqCancelledEventDescTxt: Label 'An approval request for a budget is canceled.';
     begin
-        WorkflowEventhandling.AddEventToLibrary(RunWorkflowOnSendBudgetDocForApprovalCode(), Database::"E3 Budget Header", BudgetDocSendForApprovalEventDescTxt, 0, false);
-        WorkflowEventhandling.AddEventToLibrary(RunWorkflowOnCancelBudgetApprovalRequestCode(), Database::"E3 Budget Header", BudgetDocApprReqCancelledEventDescTxt, 0, false);
+        WorkflowEventHandling.AddEventToLibrary(RunWorkflowOnSendBudgetDocForApprovalCode(), Database::"E3 Budget Header", BudgetDocSendForApprovalEventDescTxt, 0, false);
+        WorkflowEventHandling.AddEventToLibrary(RunWorkflowOnCancelBudgetApprovalRequestCode(), Database::"E3 Budget Header", BudgetDocApprReqCancelledEventDescTxt, 0, false);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Workflow Event Handling", 'OnAddWorkflowEventPredecessorsToLibrary', '', false, false)]
@@ -127,10 +163,15 @@ codeunit 50036 "E3 Budget Approval Mgmt."
     var
         E3BudgetHeader: Record "E3 Budget Header";
     begin
-        if RecRef.Number = Database::"E3 Budget Header" then begin
-            RecRef.SetTable(E3BudgetHeader);
+        if RecRef.Number <> Database::"E3 Budget Header" then
+            exit;
+
+        RecRef.SetTable(E3BudgetHeader);
+        E3BudgetHeader.LockTable();
+        if E3BudgetHeader.Get(E3BudgetHeader."Entry No.") then begin
             E3BudgetHeader.Validate(Status, E3BudgetHeader.Status::Open);
-            E3BudgetHeader.Modify(true);
+            E3BudgetHeader.Modify(false);
+            RecRef.GetTable(E3BudgetHeader);
             Handled := true;
         end;
     end;
@@ -147,7 +188,9 @@ codeunit 50036 "E3 Budget Approval Mgmt."
         Handled := true;
         RecRef.SetTable(E3BudgetHeader);
         E3BudgetHeader.LockTable();
-        E3BudgetHeader.Get(E3BudgetHeader."Entry No.");
+        if not E3BudgetHeader.Get(E3BudgetHeader."Entry No.") then
+            exit;
+
         if E3BudgetHeader.Status = E3BudgetHeader.Status::Posted then
             exit;
 
@@ -159,7 +202,8 @@ codeunit 50036 "E3 Budget Approval Mgmt."
         E3BudgetHeader.Validate(Status, E3BudgetHeader.Status::Posted);
         E3BudgetHeader."Posted At" := CurrentDateTime();
         E3BudgetHeader."Posted By" := CopyStr(UserId(), 1, MaxStrLen(E3BudgetHeader."Posted By"));
-        E3BudgetHeader.Modify(true);
+        E3BudgetHeader.Modify(false);
+        RecRef.GetTable(E3BudgetHeader);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Workflow Response Handling", 'OnAddWorkflowResponsePredecessorsToLibrary', '', false, false)]
@@ -169,16 +213,13 @@ codeunit 50036 "E3 Budget Approval Mgmt."
     begin
         case ResponseFunctionName of
             WorkflowResponseHandling.CreateApprovalRequestsCode(),
-            WorkflowResponseHandling.RestrictRecordUsageCode():
-                WorkflowResponseHandling.AddResponsePredecessor(ResponseFunctionName, RunWorkflowOnSendBudgetDocForApprovalCode());
-            WorkflowResponseHandling.SetStatusToPendingApprovalCode():
-                WorkflowResponseHandling.AddResponsePredecessor(WorkflowResponseHandling.SetStatusToPendingApprovalCode(), RunWorkflowOnSendBudgetDocForApprovalCode());
+            WorkflowResponseHandling.RestrictRecordUsageCode(),
+            WorkflowResponseHandling.SetStatusToPendingApprovalCode(),
             WorkflowResponseHandling.SendApprovalRequestForApprovalCode():
-                WorkflowResponseHandling.AddResponsePredecessor(WorkflowResponseHandling.SendApprovalRequestForApprovalCode(), RunWorkflowOnSendBudgetDocForApprovalCode());
-            WorkflowResponseHandling.CancelAllApprovalRequestsCode():
-                WorkflowResponseHandling.AddResponsePredecessor(WorkflowResponseHandling.CancelAllApprovalRequestsCode(), RunWorkflowOnCancelBudgetApprovalRequestCode());
+                WorkflowResponseHandling.AddResponsePredecessor(ResponseFunctionName, RunWorkflowOnSendBudgetDocForApprovalCode());
+            WorkflowResponseHandling.CancelAllApprovalRequestsCode(),
             WorkflowResponseHandling.OpenDocumentCode():
-                WorkflowResponseHandling.AddResponsePredecessor(WorkflowResponseHandling.OpenDocumentCode(), RunWorkflowOnCancelBudgetApprovalRequestCode());
+                WorkflowResponseHandling.AddResponsePredecessor(ResponseFunctionName, RunWorkflowOnCancelBudgetApprovalRequestCode());
         end;
     end;
 
@@ -210,10 +251,11 @@ codeunit 50036 "E3 Budget Approval Mgmt."
     var
         Workflow: Record Workflow;
         WorkflowSetup: Codeunit "Workflow Setup";
-        BudgetApprWorkflowCodeTxt: Label 'BUDGETAPW', Locked = true;
         BudgetApprWorkflowDescTxt: Label 'Budget Approval Workflow';
     begin
-        if Workflow.Get(WorkflowSetup.GetWorkflowTemplateCode(BudgetApprWorkflowCodeTxt)) then
+        Workflow.SetRange(Code, BudgetApprWorkflowCodeTxt);
+        Workflow.SetRange(Template, true);
+        if not Workflow.IsEmpty() then
             exit;
 
         InsertBudgetWorkflowTableRelations();
@@ -253,15 +295,16 @@ codeunit 50036 "E3 Budget Approval Mgmt."
     var
         E3BudgetHeader: Record "E3 Budget Header";
     begin
-        case RecRef.Number of
-            Database::"E3 Budget Header":
-                begin
-                    RecRef.SetTable(E3BudgetHeader);
-                    E3BudgetHeader.Validate(Status, E3BudgetHeader.Status::"Pending Approval");
-                    E3BudgetHeader.Modify(true);
-                    Variant := E3BudgetHeader;
-                    IsHandled := true;
-                end;
+        if RecRef.Number <> Database::"E3 Budget Header" then
+            exit;
+
+        RecRef.SetTable(E3BudgetHeader);
+        E3BudgetHeader.LockTable();
+        if E3BudgetHeader.Get(E3BudgetHeader."Entry No.") then begin
+            E3BudgetHeader.Validate(Status, E3BudgetHeader.Status::"Pending Approval");
+            E3BudgetHeader.Modify(false);
+            Variant := E3BudgetHeader;
+            IsHandled := true;
         end;
     end;
 
@@ -270,16 +313,14 @@ codeunit 50036 "E3 Budget Approval Mgmt."
     var
         E3BudgetHeader: Record "E3 Budget Header";
     begin
-        case RecRef.Number of
-            Database::"E3 Budget Header":
-                begin
-                    RecRef.SetTable(E3BudgetHeader);
-                    ApprovalEntryArgument."Document No." := E3BudgetHeader."Document No.";
-                    E3BudgetHeader.CalcFields("Total Budget");
-                    ApprovalEntryArgument.Amount := E3BudgetHeader."Total Budget";
-                    ApprovalEntryArgument."Amount (LCY)" := E3BudgetHeader."Total Budget";
-                end;
-        end;
+        if RecRef.Number <> Database::"E3 Budget Header" then
+            exit;
+
+        RecRef.SetTable(E3BudgetHeader);
+        ApprovalEntryArgument."Document No." := E3BudgetHeader."Document No.";
+        E3BudgetHeader.CalcFields("Total Budget");
+        ApprovalEntryArgument.Amount := E3BudgetHeader."Total Budget";
+        ApprovalEntryArgument."Amount (LCY)" := E3BudgetHeader."Total Budget";
     end;
 
     procedure SendApprovalRequest(var BudgetHeader: Record "E3 Budget Header")
@@ -289,7 +330,9 @@ codeunit 50036 "E3 Budget Approval Mgmt."
         NoLinesErr: Label 'Add at least one budget line before sending the budget for approval.';
     begin
         BudgetHeader.LockTable();
-        BudgetHeader.Get(BudgetHeader."Entry No.");
+        if not BudgetHeader.Get(BudgetHeader."Entry No.") then
+            exit;
+
         if not IsBudgetApprovalsWorkflowEnabled(BudgetHeader) then
             Error(NoWorkflowErr);
 
@@ -298,6 +341,10 @@ codeunit 50036 "E3 Budget Approval Mgmt."
             Error(NoLinesErr);
 
         OnSendBudgetDocForApproval(BudgetHeader);
+        // BudgetHeader.Status := BudgetHeader.Status::"Pending Approval";
+        // BudgetHeader.Modify();
+
+
     end;
 
     procedure CancelApprovalRequest(var BudgetHeader: Record "E3 Budget Header")
@@ -305,11 +352,13 @@ codeunit 50036 "E3 Budget Approval Mgmt."
         NoCancelWorkflowErr: Label 'No enabled Budget workflow can cancel this approval request.';
     begin
         BudgetHeader.LockTable();
-        BudgetHeader.Get(BudgetHeader."Entry No.");
+        if not BudgetHeader.Get(BudgetHeader."Entry No.") then
+            exit;
+
         BudgetHeader.TestField(Status, BudgetHeader.Status::"Pending Approval");
 
         OnCancelBudgetApprovalRequest(BudgetHeader);
-        BudgetHeader.Get(BudgetHeader."Entry No.");
+        if BudgetHeader.Get(BudgetHeader."Entry No.") then;
         if not IsDraft(BudgetHeader) then
             Error(NoCancelWorkflowErr);
     end;
@@ -325,12 +374,4 @@ codeunit 50036 "E3 Budget Approval Mgmt."
         else
             PageID := Page::"E3 Budget Card";
     end;
-
-    procedure IsDraft(BudgetHeader: Record "E3 Budget Header"): Boolean
-    begin
-        exit(BudgetHeader.Status in [BudgetHeader.Status::Created, BudgetHeader.Status::Open]);
-    end;
-
-    var
-        BudgetDocumentCodeTxt: Label 'BUDGETDOC', Locked = true;
 }
