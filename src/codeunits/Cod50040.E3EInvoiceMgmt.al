@@ -66,6 +66,7 @@ codeunit 50040 "E3 E-Invoice Management"
         Payload: JsonObject;
         SupressMessages: Boolean;
         SalesLinesErr: Label 'The e-invoice supports up to 1000 lines. This document has %1 lines.';
+        IntegrationDisabledErr: Label 'E-invoice integration is disabled in company %1. Setup key: %2. Setup System ID: %3.';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", 'OnAfterPostSalesDoc', '', false, false)]
     local procedure GenerateAfterPosting(var SalesHeader: Record "Sales Header"; SalesInvHdrNo: Code[20]; SalesCrMemoHdrNo: Code[20]; CommitIsSuppressed: Boolean; InvtPickPutaway: Boolean; PreviewMode: Boolean)
@@ -131,8 +132,12 @@ codeunit 50040 "E3 E-Invoice Management"
         RequestText: Text;
     begin
         EInvoiceConnectionSetup.Get('0');
-        EInvoiceConnectionSetup.TestField("Integration Enabled", true);
-        EInvoiceConnectionSetup.TestField("Integration Mode");
+        if not EInvoiceConnectionSetup."Integration Enabled" then
+            Error(IntegrationDisabledErr, CompanyName(), EInvoiceConnectionSetup."Primary Key", EInvoiceConnectionSetup.SystemId);
+        EInvoiceConnectionSetup.TestField("Generate E-Invoice API");
+        if not LowerCase(EInvoiceConnectionSetup."Generate E-Invoice API").StartsWith('https://') then
+            Error('The Generate IRN API must use HTTPS.');
+
         EInvoiceConnectionSetup.TestField("Generate E-Invoice API");
         if not LowerCase(EInvoiceConnectionSetup."Generate E-Invoice API").StartsWith('https://') then
             Error('The Generate IRN API must use HTTPS.');
