@@ -17,5 +17,9 @@ permissionset 50002 "E3 Budget Permission"
         page "E3 Budget Lines" = X,
         tabledata "E3 FY Year" = RIMD,
         table "E3 FY Year" = X,
-        page "E3 FY Year List" = X;
+        page "E3 FY Year List" = X,
+        table "E3 Financial Year" = X,
+        tabledata "E3 Financial Year" = RIMD,
+        page "E3 Financial Year List" = X;
+
 }

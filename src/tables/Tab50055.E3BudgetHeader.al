@@ -20,10 +20,11 @@ table 50055 "E3 Budget Header"
             Caption = 'Document No.';
             DataClassification = CustomerContent;
         }
-        field(3; "Financial Year"; Code[7])
+        field(3; "Financial Year"; Code[20])
         {
             Caption = 'Financial Year';
             DataClassification = CustomerContent;
+            TableRelation = "E3 Financial Year".Code;
 
             trigger OnValidate()
             begin
@@ -129,6 +130,8 @@ table 50055 "E3 Budget Header"
             "No. Series" := PurchSetup."Budget Nos.";
             "Document No." := NoSeries.GetNextNo("No. Series", WorkDate());
         end;
+        "Financial Year" := GetFinancialYearCode(Today());
+
         TestField("Document No.");
     end;
 
@@ -200,9 +203,12 @@ table 50055 "E3 Budget Header"
         EndYear: Integer;
         FinancialYearStart: Date;
         FinancialYearEnd: Date;
-        CalendarWeekStart: Date;
+        FirstMonday: Date;
+        WeekStartDate: Date;
+        WeekEndDate: Date;
+        MaxWeekNo: Integer;
         InvalidFinancialYearErr: Label 'Enter the financial year in YYYY-YY format, for example 2026-27.';
-        InvalidWeekNoErr: Label 'Calendar week %1 does not fall within financial year %2.', Comment = '%1 = calendar week number, %2 = financial year';
+        InvalidWeekNoErr: Label 'Week %1 does not fall within financial year %2.', Comment = '%1 = week number, %2 = financial year';
     begin
         if ("Financial Year" = '') or ("Week No." = 0) then begin
             Clear("Week Start");
@@ -226,34 +232,55 @@ table 50055 "E3 Budget Header"
 
         FinancialYearStart := DMY2Date(1, 4, StartYear);
         FinancialYearEnd := DMY2Date(31, 3, StartYear + 1);
-        if ("Week No." < 1) or ("Week No." > 53) then
+
+        FirstMonday := GetFirstMondayOnOrAfter(FinancialYearStart);
+        MaxWeekNo := ((FinancialYearEnd - FirstMonday) div 7) + 1;
+
+        if ("Week No." < 1) or ("Week No." > MaxWeekNo) then
             Error(InvalidWeekNoErr, "Week No.", "Financial Year");
 
-        CalendarWeekStart := GetCalendarWeekStart(StartYear, "Week No.");
-        if (CalendarWeekStart + 6 < FinancialYearStart) or
-           (CalendarWeekStart > FinancialYearEnd) or
-           (Date2DWY(CalendarWeekStart, 3) <> StartYear)
-        then begin
-            CalendarWeekStart := GetCalendarWeekStart(StartYear + 1, "Week No.");
-            if (CalendarWeekStart > FinancialYearEnd) or
-               (Date2DWY(CalendarWeekStart, 3) <> StartYear + 1)
-            then
-                Error(InvalidWeekNoErr, "Week No.", "Financial Year");
-        end;
+        WeekStartDate := FirstMonday + (("Week No." - 1) * 7);
+        WeekEndDate := WeekStartDate + 6;
 
-        "Week Start" := CalendarWeekStart;
-        "Week End" := CalendarWeekStart + 6;
-        "Release Date" := CalendarWeekStart - 2;
+        // Clamp the final week to March 31 so it stays inside the financial year.
+        if WeekEndDate > FinancialYearEnd then
+            WeekEndDate := FinancialYearEnd;
+
+        "Week Start" := WeekStartDate;
+        "Week End" := WeekEndDate;
+        "Release Date" := "Week Start" - 2;
     end;
+
+    local procedure GetFirstMondayOnOrAfter(FromDate: Date): Date
+    var
+        DaysToMonday: Integer;
+    begin
+        // Date2DWY(date, 1) returns 1 = Monday ... 7 = Sunday.
+        DaysToMonday := (8 - Date2DWY(FromDate, 1)) mod 7;
+        exit(FromDate + DaysToMonday);
+    end;
+
+
 
     local procedure GetCalendarWeekStart(CalendarYear: Integer; WeekNo: Integer): Date
     var
         JanuaryFourth: Date;
+        WeekStart: Date;
     begin
+        if (WeekNo < 1) or (WeekNo > 53) then
+            Error('Invalid ISO week number %1.', WeekNo);
+
         // January 4 always falls in ISO week 1.
         JanuaryFourth := DMY2Date(4, 1, CalendarYear);
-        exit(JanuaryFourth - (Date2DWY(JanuaryFourth, 1) - 1) + ((WeekNo - 1) * 7));
+        WeekStart := JanuaryFourth - (Date2DWY(JanuaryFourth, 1) - 1) + ((WeekNo - 1) * 7);
+
+        // Guard against Week 53 in years that only have 52 ISO weeks.
+        if (WeekNo = 53) and (Date2DWY(WeekStart, 2) <> 53) then
+            Error('Calendar year %1 does not have an ISO week 53.', CalendarYear);
+
+        exit(WeekStart);
     end;
+
 
     local procedure CheckNoLines(DocumentNo: Code[20])
     var
@@ -264,6 +291,34 @@ table 50055 "E3 Budget Header"
         if not BudgetLine.IsEmpty() then
             Error(BudgetLinesExistErr, DocumentNo);
     end;
+
+    procedure GetFinancialYearCode(TargetDate: Date): Code[20]
+    var
+        FinancialYear: Record "E3 Financial Year";
+        StartYear: Integer;
+        EndYear: Integer;
+    begin
+        if TargetDate = 0D then
+            TargetDate := Today();
+
+        // First prefer an explicit configured range matching TargetDate
+        FinancialYear.SetRange("Starting Date", 0D, TargetDate);
+        FinancialYear.SetFilter("Ending Date", '%1|>=%2', 0D, TargetDate);
+        if FinancialYear.FindFirst() then
+            exit(FinancialYear.Code);
+
+        // Fallback to April-March fiscal year calculation
+        if Date2DMY(TargetDate, 2) >= 4 then begin
+            StartYear := Date2DMY(TargetDate, 3);
+            EndYear := StartYear + 1;
+        end else begin
+            EndYear := Date2DMY(TargetDate, 3);
+            StartYear := EndYear - 1;
+        end;
+
+        exit(StrSubstNo('%1-%2', StartYear, EndYear));
+    end;
+
 }
 
 
