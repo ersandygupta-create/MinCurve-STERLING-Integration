@@ -1007,7 +1007,7 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                     action("E3 Financial Year")
                     {
                         ApplicationArea = All;
-                        Caption = 'Budget List';
+                        Caption = 'Financial Year';
                         RunObject = page "E3 Financial Year List";
                         ToolTip = 'Open the list of weekly budgets.';
                     }
