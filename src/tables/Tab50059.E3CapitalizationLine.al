@@ -275,6 +275,12 @@ table 50059 "E3 Capitalization Line"
             TableRelation = "Purchase Header"."No." where("Document Type" = const(Invoice));
             Editable = false;
         }
+        field(51; "Asset Name"; Text[50])
+        {
+            Caption = 'Asset Name';
+            ToolTip = 'Asset Name';
+            Editable = True;
+        }
 
     }
 

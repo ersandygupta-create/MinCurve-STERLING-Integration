@@ -2,7 +2,34 @@ pageextension 50025 "E3 Purchase Invoice" extends 9308
 {
     layout
     {
-        // Add changes to page layout here
+        addafter(Amount)
+        {
+            field("Submit to Finance"; Rec."Submit to Finance")
+            {
+                ToolTip = 'Submit to finance';
+                ApplicationArea = all;
+                Editable = false;
+            }
+            field("Receive Finance"; Rec."Receive Finance")
+            {
+                ApplicationArea = all;
+                Editable = false;
+                ToolTip = 'Receive by Finanace';
+            }
+            field("Submit Doc No."; Rec."Submit Doc No.")
+            {
+                ApplicationArea = all;
+                ToolTip = 'Submit to doc No';
+                Editable = false;
+            }
+            field("Cancel Remark"; Rec."Cancel Remark")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Cancel Remark';
+                Editable = false;
+            }
+
+        }
     }
 
     actions
@@ -168,6 +195,7 @@ pageextension 50025 "E3 Purchase Invoice" extends 9308
 
 
                     // 7. Update Purchase Invoice fields
+                    PurchaseHeader.ModifyAll("Cancel Remark", CancelReason);
                     PurchaseHeader.ModifyAll("Receive Finance", false);
                     PurchaseHeader.ModifyAll("Submit to Finance", false);
                     PurchaseHeader.ModifyAll("Posting Date", WorkDate());

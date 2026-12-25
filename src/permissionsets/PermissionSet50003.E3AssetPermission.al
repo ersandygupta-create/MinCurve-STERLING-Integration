@@ -15,5 +15,8 @@ permissionset 50003 "E3 Asset Management"
         page "E3 Asset Group Lines" = X,
         table "E3 Capitalization Line" = X,
         tabledata "E3 Capitalization Line" = RIMD,
-        page "E3 Capitalization Lines" = X;
+        page "E3 Capitalization Lines" = X,
+        table "E3 Fixed Asset Transfer" = X,
+        tabledata "E3 Fixed Asset Transfer" = RIMD,
+        page "E3 Asset Transfer" = X;
 }

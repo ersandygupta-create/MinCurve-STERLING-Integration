@@ -298,7 +298,7 @@ report 50028 "GRN Report Print"
         LocationWebsite: Text[200];
         LocationAdd: Code[200];
         RecCompanyName: Code[100];
-        ReceiptAmountInWords: Text;
+        ReceiptAmountInWords: code[500];
 
 }
 

@@ -196,6 +196,12 @@ tableextension 50005 "E3 HIS Purchase Header" extends "Purchase Header"
             Caption = 'Submit Doc. No.';
             DataClassification = CustomerContent;
         }
+        field(81104; "Cancel Remark"; Text[1024])
+        {
+            Editable = false;
+            Caption = 'Cancel Remark';
+            DataClassification = CustomerContent;
+        }
 
 
     }

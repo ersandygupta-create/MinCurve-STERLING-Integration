@@ -49,7 +49,10 @@ codeunit 50038 "E3 Create Capital. Asset Mgmt."
         FixedAsset.Init();
         FixedAsset."No." := NewAssetNo;
         FixedAsset."No. Series" := AssetGroupLine."No. Sequence";
-        FixedAsset.Validate(Description, AssetDescription);
+        if (SourceLine."Asset Name" <> '') then
+            FixedAsset.Validate(Description, SourceLine."Asset Name")
+        else
+            FixedAsset.Validate(Description, AssetDescription);
         FixedAsset.Validate("FA Class Code", FASubclass."FA Class Code");
         FixedAsset.Validate("FA Subclass Code", FASubclass.Code);
         FixedAsset.Validate(Qty, SourceLine.Quantity);
@@ -83,8 +86,8 @@ codeunit 50038 "E3 Create Capital. Asset Mgmt."
         BookCode: Code[10];
         PostingGroup: Code[20];
     begin
-        if SourceLine."Capitalization Date" = 0D then
-            exit;
+        // if SourceLine."Capitalization Date" = 0D then
+        //     exit;
 
         BookCode := SourceLine."Depreciation Book Code";
         if BookCode = '' then begin

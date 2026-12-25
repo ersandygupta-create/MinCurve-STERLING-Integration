@@ -37,9 +37,16 @@ pageextension 50065 "Posted Pur Receipt List Ext" extends "Posted Purchase Recei
 
                 trigger OnAction()
                 var
+                    VoucherType: Record "E3 Voucher Type Master";
                     CapitalizationLine: Record "E3 Capitalization Line";
                     StartCapitalization: Codeunit "E3 Start Capitalization";
+
                 begin
+                    VoucherType.Reset();
+                    VoucherType.SetRange(Code, rec."Voucher Type");
+                    VoucherType.SetRange("Capex Order", true);
+                    if VoucherType.IsEmpty() then
+                        Error('Capex Order is false on Voucher Type %1', Rec."Voucher Type");
                     StartCapitalization.CreateLines(Rec, CapitalizationLine);
                     Page.Run(Page::"E3 Capitalization Lines", CapitalizationLine);
                 end;

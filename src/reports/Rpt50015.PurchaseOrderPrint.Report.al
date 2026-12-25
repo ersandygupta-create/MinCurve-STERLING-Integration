@@ -200,6 +200,7 @@ report 50015 "Purchase Order Print"
                 if NOT (Status = status::Released) then begin
                     CompInfo.GET();
                     CompInfo.CalcFields(DraftImage);
+                    CompInfo.CalcFields(Picture);
                 end;
 
 

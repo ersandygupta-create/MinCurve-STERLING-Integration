@@ -1,5 +1,7 @@
 codeunit 50001 "E3 HIS Event Subscriber"
 {
+    Permissions = tabledata 122 = rm,
+    tabledata 123 = rm;
 
     [EventSubscriber(ObjectType::Table, Database::"G/L Entry", 'OnAfterCopyGLEntryFromGenJnlLine', '', true, true)]
     local procedure InsertHISFieldGLEntries(GenJournalLine: Record "Gen. Journal Line"; var GLEntry: Record "G/L Entry");
@@ -476,5 +478,83 @@ codeunit 50001 "E3 HIS Event Subscriber"
         PurchaseHeader.Invoice := false;
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnBeforeValidatePostingAndDocumentDate', '', false, false)]
+    local procedure SetInvoicePostingDate(
+       var PurchaseHeader: Record "Purchase Header";
+       CommitIsSupressed: Boolean)
+    begin
+        if PurchaseHeader."Document Type" <> PurchaseHeader."Document Type"::Invoice then
+            exit;
 
+
+
+        if not PurchaseHeader."Receive Finance" then
+            Error('Posting is not allowed. Submit to Finance and Received to Finance must both be enabled.');
+    end;
+
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnAfterPostPurchaseDoc', '', false, false)]
+    local procedure OnAfterPostPurchaseDoc(var PurchaseHeader: Record "Purchase Header"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; PurchRcpHdrNo: Code[20]; RetShptHdrNo: Code[20]; PurchInvHdrNo: Code[20]; PurchCrMemoHdrNo: Code[20]; CommitIsSupressed: Boolean)
+    var
+        CapLine: Record "E3 Capitalization Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+    begin
+        if PurchaseHeader."Document Type" <> PurchaseHeader."Document Type"::Invoice then
+            exit;
+
+        // Match via your stored Purchase Invoice No. (set during CreateInvoiceForPONo)
+        CapLine.Reset();
+        CapLine.SetRange("Purchase Invoice No.", PurchaseHeader."No.");
+        if not CapLine.FindFirst() then
+            exit;
+
+        // Find the posted invoice header created from this unposted invoice
+        PurchInvHeader.Reset();
+        PurchInvHeader.SetRange("Pre-Assigned No.", PurchaseHeader."No.");
+        if not PurchInvHeader.FindFirst() then begin
+            // Fallback if your No. Series / posting maps No. directly
+            PurchInvHeader.Reset();
+            PurchInvHeader.SetRange("Vendor Invoice No.", PurchaseHeader."Vendor Invoice No.");
+            PurchInvHeader.SetRange("Buy-from Vendor No.", PurchaseHeader."Buy-from Vendor No.");
+            if not PurchInvHeader.FindLast() then
+                exit;
+        end;
+
+        PurchInvHeader."Order No." := CapLine."PO No.";
+        PurchInvHeader.Modify();
+
+        PurchInvLine.Reset();
+        PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
+        if PurchInvLine.FindSet() then
+            repeat
+                CapLine.Reset();
+                CapLine.SetRange("Purchase Invoice No.", PurchaseHeader."No.");
+                // Best: store "Purchase Invoice Line No." on E3 Capitalization Line and match on it
+                CapLine.SetRange("Reference Asset No.", PurchInvLine."No.");
+                if CapLine.FindFirst() then begin
+                    PurchInvLine."Order No." := CapLine."PO No.";
+                    PurchInvLine."Order Line No." := CapLine."PO Line No.";
+                    PurchInvLine.Modify();
+                end;
+            until PurchInvLine.Next() = 0;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Undo Purchase Receipt Line", 'OnBeforeCheckPurchRcptLine', '', false, false)]
+    local procedure OnBeforeCheckPurchRcptLine(var PurchRcptLine: Record "Purch. Rcpt. Line"; var IsHandled: Boolean)
+    var
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        CapitalizationLine: Record "E3 Capitalization Line";
+    begin
+        if PurchRcptHeader.Get(PurchRcptLine."Document No.") then begin
+            CapitalizationLine.Reset();
+            CapitalizationLine.SetRange("Receipt No.", PurchRcptHeader."No.");
+            CapitalizationLine.SetRange("GRN Line No.", PurchRcptLine."Line No.");
+            if not CapitalizationLine.IsEmpty() then
+                Error('Capitalization started. Undo can not be perform.');
+        end;
+    end;
 }
+
+
+

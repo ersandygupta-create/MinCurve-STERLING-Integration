@@ -1,7 +1,8 @@
 codeunit 50058 "E3 GRN Invoice Management"
 {
     Permissions = tabledata "Purch. Rcpt. Line" = m,
-                  tabledata "Purch. Rcpt. Header" = m;
+                  tabledata "Purch. Rcpt. Header" = m,
+                  tabledata 122 = m;
 
 
     procedure CreateInvoicesFromSelectedReceipts(var capitalizationLines: Record "E3 Capitalization Line")
@@ -67,6 +68,7 @@ codeunit 50058 "E3 GRN Invoice Management"
         headerCreated: Boolean;
         PurchLineRec: Record "Purchase Line";
         LineNo: Integer;
+        FACard: Record "Fixed Asset";
 
     begin
         headerCreated := false;
@@ -120,8 +122,9 @@ codeunit 50058 "E3 GRN Invoice Management"
             // Copy base fields from the PO line first, then re-validate key fields
             PurchLine.Type := PurchLine.Type::"Fixed Asset";
             PurchLine.Validate("No.", PONoLines."Reference Asset No.");
+            FACard.Get(PONoLines."Reference Asset No.");
             PurchLine."Variant Code" := PurchLineRec."Variant Code";
-            PurchLine.Description := PurchLineRec.Description;
+            PurchLine.Description := FACard.Description;
             PurchLine."Description 2" := PurchLineRec."Description 2";
             PurchLine."Location Code" := PurchLineRec."Location Code";
             PurchLine."Bin Code" := PurchLineRec."Bin Code";
@@ -150,8 +153,20 @@ codeunit 50058 "E3 GRN Invoice Management"
             PurchLine.Insert(true);
             LineNo += 10000;
 
-            PurchLineRec.Validate("Quantity Invoiced", PurchLineRec."Quantity Invoiced" + 1);
+            PurchLineRec.Validate("Quantity Invoiced", PurchLineRec."Quantity Invoiced" + PONoLines.Quantity);
+            PurchLineRec.Validate("Qty. to Invoice", PurchLineRec."Qty. to Invoice" - PONoLines.Quantity);
+            PurchLineRec.Validate("Order No.", PONoLines."PO No.");
+            PurchLineRec.Validate("Order Line No.", PONoLines."PO Line No.");
             PurchLineRec.Modify();
+
+            PurchRcptLine.Reset();
+            PurchRcptLine.SetRange("Order No.", PONoLines."PO No.");
+            PurchRcptLine.SetRange("Order Line No.", PONoLines."PO Line No.");
+            if PurchRcptLine.Find('-') then begin
+                PurchRcptLine.Validate("Quantity Invoiced", PurchRcptLine."Quantity Invoiced" + PONoLines.Quantity);
+                PurchRcptLine.Modify();
+                
+            end;
 
             PONoLines."Purchase Invoice Created" := true;
             PONoLines."Purchase Invoice No." := PurchLine."Document No.";

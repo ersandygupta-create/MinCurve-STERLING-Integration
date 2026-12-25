@@ -163,6 +163,10 @@ page 50229 "E3 Capitalization Lines"
                 {
                     ToolTip = 'Shows the fixed asset number created for this capitalization line.';
                 }
+                field("Asset Name"; Rec."Asset Name")
+                {
+                    ToolTip = 'Asset Name';
+                }
                 field("Capitalization Date"; Rec."Capitalization Date")
                 {
                     ApplicationArea = All;
@@ -328,12 +332,21 @@ page 50229 "E3 Capitalization Lines"
                 AccessByPermission = tabledata "E3 Capitalization Line" = IM;
 
                 trigger OnAction()
+                var
+                    SelectedLines: Record "E3 Capitalization Line";
                 begin
                     CurrPage.SaveRecord();
-                    Rec.SplitIntoUnits();
+                    CurrPage.SetSelectionFilter(SelectedLines);
+
+                    if SelectedLines.FindSet() then
+                        repeat
+                            SelectedLines.SplitIntoUnits();
+                        until SelectedLines.Next() = 0;
+
                     CurrPage.Update(false);
                 end;
             }
+
             action(CreateInvoicesForSelected)
             {
                 ApplicationArea = All;
