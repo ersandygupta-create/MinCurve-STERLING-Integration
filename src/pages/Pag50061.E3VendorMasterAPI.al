@@ -98,10 +98,14 @@ page 50061 "E3 Vendor Master API"
                 // {
                 //     Caption = 'Global Dimension 2 Code';
                 // }
-                // field(msmeType; Rec."MSME Type")
-                // {
-                //     Caption = 'MSME Type';
-                // }
+                field(msmeNo; Rec."MSME No.")
+                {
+                    Caption = 'MSME No.';
+                }
+                field(msmeType; Rec."MSME Type")
+                {
+                    Caption = 'MSME Type';
+                }
                 // field(hisType; Rec."HIS Type")
                 // {
                 //     Caption = 'HIS Type';
