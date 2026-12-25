@@ -164,11 +164,11 @@ page 50223 "E3 Budget Card"
         }
     }
 
-    trigger OnAfterGetCurrRecord()
-    begin
-        BudgetEditable := BudgetApproval.IsDraft(Rec);
-        BudgetPendingApproval := Rec.Status = Rec.Status::"Pending Approval";
-    end;
+    // trigger OnAfterGetCurrRecord()
+    // begin
+    //     BudgetEditable := BudgetApproval.IsDraft(Rec);
+    //     BudgetPendingApproval := Rec.Status = Rec.Status::"Pending Approval";
+    // end;
 
     var
         BudgetApproval: Codeunit "E3 Budget Approval Mgmt.";
