@@ -47,9 +47,9 @@ table 50056 "E3 Budget Line"
                 UpdateBudgetAmounts();
             end;
         }
-        field(7; Revision; Integer)
+        field(7; Revision; Decimal)
         {
-            Caption = 'Revision';
+            Caption = 'Revision Amount';
             DataClassification = CustomerContent;
             BlankZero = true;
 
@@ -171,16 +171,57 @@ table 50056 "E3 Budget Line"
         OverBudgetLbl: Label 'OVER-UTILIZED';
     begin
         "Budget Amount" := "Original Budget Amount" + Revision;
-        "Remaining Budget" := "Original Budget Amount" - "Processed Amount";
+        "Remaining Budget" := "Budget Amount" - "Processed Amount";
         "Utilization %" := 0;
         if "Original Budget Amount" <> 0 then
-            "Utilization %" := "Processed Amount" / "Original Budget Amount" * 100;
+            "Utilization %" := "Processed Amount" / "Budget Amount" * 100;
 
         if "Remaining Budget" < 0 then
             "Check" := OverBudgetLbl
         else
             "Check" := OkayLbl;
     end;
+
+    procedure HasRevision(DocumentNo: Code[20]): Boolean
+    var
+        BudgetRevision: Record "E3 Budget Revision";
+    begin
+        if DocumentNo = '' then
+            exit(false);
+
+        BudgetRevision.SetRange("Document No.", DocumentNo);
+        exit(not BudgetRevision.IsEmpty());
+    end;
+
+    procedure CanEditBudget(DocumentNo: Code[20]): Boolean
+    var
+        BudgetHeader: Record "E3 Budget Header";
+    begin
+        BudgetHeader.SetRange("Document No.", DocumentNo);
+
+
+        if BudgetHeader.Status in [BudgetHeader.Status::Posted, BudgetHeader.Status::"Pending Approval"] then
+            exit(false);
+
+        if BudgetHeader.Status = BudgetHeader.Status::Open then
+            exit(not HasRevision(DocumentNo));
+
+        exit(true);
+    end;
+
+    procedure CanReviseBudget(DocumentNo: Code[20]): Boolean
+    var
+        BudgetHeader: Record "E3 Budget Header";
+    begin
+        BudgetHeader.SetRange("Document No.", DocumentNo);
+        if BudgetHeader.Find('-') then
+
+            // Disable revision once finalized/posted (adjust if your enum uses Posted vs Approved).
+            exit(BudgetHeader.Status <> BudgetHeader.Status::Approved)
+        else
+            exit(true);
+    end;
+
 }
 
 

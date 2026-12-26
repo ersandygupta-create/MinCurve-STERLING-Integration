@@ -199,7 +199,7 @@ codeunit 50036 "E3 Budget Approval Mgmt."
         if not ApprovalEntry.IsEmpty() then
             exit;
 
-        E3BudgetHeader.Validate(Status, E3BudgetHeader.Status::Posted);
+        E3BudgetHeader.Validate(Status, E3BudgetHeader.Status::Approved);
         E3BudgetHeader."Posted At" := CurrentDateTime();
         E3BudgetHeader."Posted By" := CopyStr(UserId(), 1, MaxStrLen(E3BudgetHeader."Posted By"));
         E3BudgetHeader.Modify(false);

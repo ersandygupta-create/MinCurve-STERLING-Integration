@@ -75,7 +75,7 @@ page 50223 "E3 Budget Card"
                 Caption = 'Budget Lines';
                 SubPageLink = "Document No." = field("Document No.");
                 UpdatePropagation = Both;
-                Editable = BudgetEditable;
+                //  Editable = BudgetEditable;
             }
             group(Totals)
             {
@@ -101,16 +101,41 @@ page 50223 "E3 Budget Card"
     {
         area(Processing)
         {
+            group(ReopenDoc)
+            {
+                Caption = 'Reopen';
+                Image = ReOpen;
+                action(Open)
+                {
+                    Caption = 'ReOpen';
+                    Image = ReOpen;
+                    ToolTip = 'Reopen Document';
+                    trigger OnAction()
+                    var
+                        ReopenConfirmQst: Label 'Do you want to reopen this budget?';
+                    begin
+                        if Rec.Status = Rec.Status::Open then
+                            exit;
+
+                        if not Confirm(ReopenConfirmQst, false) then
+                            exit;
+
+                        Rec.Validate(Status, Rec.Status::Open);
+                        Rec.Modify(true);
+                        LogBudgetRevision(rec."Document No.");
+                        CurrPage.Update(false);
+                    end;
+                }
+            }
             group(RequestApproval)
             {
                 Caption = 'Request Approval';
                 Image = Approval;
-
                 action(SendApproval)
                 {
                     Caption = 'Send Approval Request';
                     Image = SendApprovalRequest;
-                    Enabled = BudgetEditable;
+                    Enabled = RevisionBudget;
                     Promoted = true;
                     PromotedCategory = Process;
                     PromotedOnly = true;
@@ -163,15 +188,47 @@ page 50223 "E3 Budget Card"
             }
         }
     }
+    procedure LogBudgetRevision(DocumentNo: Code[20])
+    var
+        BudgetRevision: Record "E3 Budget Revision";
+        NextRevisionNo: Integer;
+    begin
+        BudgetRevision.SetRange("Document No.", DocumentNo);
+        if BudgetRevision.FindLast() then
+            NextRevisionNo := BudgetRevision."Revision No." + 1
+        else
+            NextRevisionNo := 1;
 
-    // trigger OnAfterGetCurrRecord()
-    // begin
-    //     BudgetEditable := BudgetApproval.IsDraft(Rec);
-    //     BudgetPendingApproval := Rec.Status = Rec.Status::"Pending Approval";
-    // end;
+        BudgetRevision.Init();
+        BudgetRevision."Document No." := DocumentNo;
+        BudgetRevision."Revision No." := NextRevisionNo;
+        BudgetRevision."Revision Date" := CurrentDateTime();
+        BudgetRevision."Revision By" := CopyStr(UserId(), 1, MaxStrLen(BudgetRevision."Revision By"));
+        BudgetRevision.Insert(true);
+    end;
+
+
+    trigger OnAfterGetCurrRecord()
+    var
+        BudgetLine: Record "E3 Budget Line";
+    begin
+        RevisionBudget := true;
+        if Rec.Status in [Rec.Status::Open, Rec.Status::Created,
+        rec.Status::" ", rec.Status::Rejected] then
+            BudgetEditable := true;
+        BudgetLine.Reset();
+        BudgetLine.SetRange("Document No.", Rec."Document No.");
+        if Not BudgetLine.IsEmpty() then begin
+            BudgetEditable := BudgetLine.CanEditBudget(rec."Document No.");
+            RevisionBudget := BudgetLine.CanReviseBudget(rec."Document No.");
+
+        end;
+
+    end;
 
     var
         BudgetApproval: Codeunit "E3 Budget Approval Mgmt.";
         BudgetEditable: Boolean;
         BudgetPendingApproval: Boolean;
+        RevisionBudget: Boolean;
 }

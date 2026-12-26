@@ -1011,6 +1011,13 @@ pageextension 50003 "E3 HIS Business Manager RC" extends "Business Manager Role 
                         RunObject = page "E3 Financial Year List";
                         ToolTip = 'Open the list of weekly budgets.';
                     }
+                    action("Budget Rivision Log")
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Budget Rivision Log';
+                        RunObject = page "E3 Budget Revision List";
+                        ToolTip = 'Budget Rivision Logs';
+                    }
                 }
             }
         }
