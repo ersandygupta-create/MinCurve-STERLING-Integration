@@ -1890,6 +1890,7 @@ codeunit 50040 "E3 E-Invoice Management"
         Log."IRN Status" := Log."IRN Status"::Generated;
         Log."Acknowledgment Number" := CopyStr(ReadText(Details, 'AckNo'), 1, MaxStrLen(Log."Acknowledgment Number"));
         //Log."Acknowledgment Date" := CopyStr(ReadText(Details, 'AckDt'), 1, MaxStrLen(Log."Acknowledgment Date"));
+        if not Evaluate(Log."Acknowledgment Date", ConvertStr(ReadText(Details, 'AckDt'), ' ', 'T'), 9) then Log."Acknowledgment Date" := 0DT;
         Log."Signed QR Code".CreateOutStream(Output, TextEncoding::UTF8);
         Output.WriteText(ReadText(Details, 'SignedQRCode'));
         Clear(Output);
