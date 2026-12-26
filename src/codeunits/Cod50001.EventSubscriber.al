@@ -488,7 +488,7 @@ codeunit 50001 "E3 HIS Event Subscriber"
 
 
 
-        if not PurchaseHeader."Receive Finance" then
+        if not PurchaseHeader."Receive Finance" and (PurchaseHeader."Voucher Type" <> '') then
             Error('Posting is not allowed. Submit to Finance and Received to Finance must both be enabled.');
     end;
 
