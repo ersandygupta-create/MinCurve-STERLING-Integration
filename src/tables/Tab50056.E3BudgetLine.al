@@ -104,6 +104,25 @@ table 50056 "E3 Budget Line"
             Caption = 'Revised Budget';
             DataClassification = CustomerContent;
         }
+        field(15; "Week Start"; Date)
+        {
+            Caption = 'Week Start';
+            FieldClass = FlowField;
+            CalcFormula = lookup("E3 Budget Header"."Week Start" where("Document No." = field("Document No.")));
+
+        }
+        field(16; "Week End"; Date)
+        {
+            Caption = 'Week End';
+            FieldClass = FlowField;
+            CalcFormula = lookup("E3 Budget Header"."Week End" where("Document No." = field("Document No.")));
+        }
+        field(17; Status; enum "E3 Approval Status")
+        {
+            Caption = 'Status';
+            FieldClass = FlowField;
+            CalcFormula = lookup("E3 Budget Header".Status where("Document No." = field("Document No.")));
+        }
     }
 
     keys

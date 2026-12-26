@@ -246,9 +246,24 @@ table 50055 "E3 Budget Header"
         if WeekEndDate > FinancialYearEnd then
             WeekEndDate := FinancialYearEnd;
 
+        // check for document exist for same week same financial year
+
+        checkDuplicateDocument(WeekStartDate, WeekEndDate, "Financial Year");
         "Week Start" := WeekStartDate;
         "Week End" := WeekEndDate;
         "Release Date" := "Week Start" - 2;
+    end;
+
+    local procedure checkDuplicateDocument(startDate: Date; endDate: Date; FinacialYear: Code[20])
+    var
+        BudgetHeader: Record "E3 Budget Header";
+    begin
+        BudgetHeader.Reset();
+        BudgetHeader.SetRange("Financial Year", FinacialYear);
+        BudgetHeader.SetRange("Week Start", startDate);
+        BudgetHeader.SetRange("Week End", endDate);
+        if BudgetHeader.Find('-') then
+            Error('Document no %1 already created for same week no same financial year.', BudgetHeader."Document No.");
     end;
 
     local procedure GetFirstMondayOnOrAfter(FromDate: Date): Date

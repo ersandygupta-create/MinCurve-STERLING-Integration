@@ -480,6 +480,8 @@ page 50170 "E3 Vendor Ledger Entries"
                     BudgetLine: Record "E3 Budget Line";
                     BudgetHeader: Record "E3 Budget Header";
                     totAmount: Decimal;
+                    RemaingBudgetAmount: Decimal;
+                    budgetLineUpd: Record "E3 Budget Line";
                 begin
                     userSetup.Reset();
                     userSetup.SetRange("User ID", UserId());
@@ -511,21 +513,22 @@ page 50170 "E3 Vendor Ledger Entries"
                     end;
 
                     // Sandeep check method for payment 
-                    BudgetHeader.Reset();
-                    BudgetHeader.SetRange(Status, BudgetHeader.Status::Approved);
-                    BudgetHeader.SetFilter("Week Start", '<=%1', Today());
-                    BudgetHeader.SetFilter("Week End", '>=%1', Today());
-                    if BudgetHeader.FindFirst() then begin
-                        BudgetLine.Reset();
-                        BudgetLine.SetRange("Document No.", BudgetHeader."Document No.");
-                        if userSetup."Purchase Resp. Ctr. Filter" <> '' then
-                            BudgetLine.SetRange("Unit Code", userSetup."Purchase Resp. Ctr. Filter");
-                        BudgetLine.CalcSums("Remaining Budget");
+                    BudgetLine.Reset();
+                    BudgetLine.CalcFields("Week Start", "Week End", Status);
+                    BudgetLine.SetRange(Status, BudgetHeader.Status::Approved);
+                    BudgetLine.SetFilter("Week Start", '<=%1', Today());
+                    BudgetLine.SetFilter("Week End", '>=%1', Today());
+                    if userSetup."Purchase Resp. Ctr. Filter" <> '' then
+                        BudgetLine.SetRange("Unit Code", userSetup."Purchase Resp. Ctr. Filter");
+                    If BudgetLine.FindSet() then
+                        repeat
+                            RemaingBudgetAmount += BudgetLine."Remaining Budget";
+                            budgetLineUpd := BudgetLine;
+                        until BudgetLine.Next() = 0;
 
-                        if (totAmount > BudgetLine."Remaining Budget") then
-                            error('Budget is not sufficient to process entry.');
+                    if (abs(totAmount) > RemaingBudgetAmount) then
+                        error('Budget is not sufficient to process entry.');
 
-                    end;
                     // 🔹 Step 2: Process only negative total vendors
                     userSetup.Reset();
                     userSetup.SetRange("User ID", UserId());
@@ -601,8 +604,8 @@ page 50170 "E3 Vendor Ledger Entries"
                                 end;
                             until VLE.Next() = 0;
                         end;
-                        BudgetLine.validate("Processed Amount", BudgetLine."Processed Amount" + totAmount);
-                        BudgetLine.Modify();
+                        budgetLineUpd.validate("Processed Amount", budgetLineUpd."Processed Amount" + abs(totAmount));
+                        budgetLineUpd.Modify();
                         Message('All selected records have been marked as Ready for Payment.');
                     end;
                 end;
