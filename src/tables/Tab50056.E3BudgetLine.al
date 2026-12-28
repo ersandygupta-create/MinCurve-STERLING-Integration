@@ -216,14 +216,15 @@ table 50056 "E3 Budget Line"
     var
         BudgetHeader: Record "E3 Budget Header";
     begin
+        BudgetHeader.Reset();
         BudgetHeader.SetRange("Document No.", DocumentNo);
+        if BudgetHeader.find('-') then begin
+            if BudgetHeader.Status in [BudgetHeader.Status::Approved, BudgetHeader.Status::"Pending Approval"] then
+                exit(false);
 
-
-        if BudgetHeader.Status in [BudgetHeader.Status::Posted, BudgetHeader.Status::"Pending Approval"] then
-            exit(false);
-
-        if BudgetHeader.Status = BudgetHeader.Status::Open then
-            exit(not HasRevision(DocumentNo));
+            if BudgetHeader.Status = BudgetHeader.Status::Open then
+                exit(not HasRevision(DocumentNo));
+        end;
 
         exit(true);
     end;
