@@ -253,7 +253,7 @@ codeunit 50036 "E3 Budget Approval Mgmt."
         WorkflowSetup: Codeunit "Workflow Setup";
         BudgetApprWorkflowDescTxt: Label 'Budget Approval Workflow';
     begin
-        Workflow.SetRange(Code, BudgetApprWorkflowCodeTxt);
+        Workflow.SetRange(Code, WorkflowSetup.GetWorkflowTemplateCode(BudgetApprWorkflowCodeTxt));
         Workflow.SetRange(Template, true);
         if not Workflow.IsEmpty() then
             exit;
