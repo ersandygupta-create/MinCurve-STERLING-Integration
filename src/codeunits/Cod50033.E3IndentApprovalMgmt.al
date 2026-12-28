@@ -218,13 +218,30 @@ codeunit 50033 "E3 Indent Approval Mgmt."
     var
         Workflow: Record Workflow;
         WorkflowSetup: Codeunit "Workflow Setup";
-        IndentApprWorkflowCodeTxt: Label 'IndentAPW';
         IndentApprWorkflowDescTxt: Label 'Indent Approval Workflow';
     begin
-        WorkflowSetup.InsertWorkflowTemplate(Workflow, IndentApprWorkflowCodeTxt, IndentApprWorkflowDescTxt, GetRequDocCatCode());
+        if IndentApprovalWorkflowTemplateExists() then
+            exit;
+
+        WorkflowSetup.InsertWorkflowTemplate(Workflow, GetIndentApprovalWorkflowCode(), IndentApprWorkflowDescTxt, GetRequDocCatCode());
         WorkflowSetup.InsertApprovalsTableRelations();
         InsertIndentApprovalWorkflowDetails(Workflow);
         WorkflowSetup.MarkWorkflowAsTemplate(Workflow);
+    end;
+
+    procedure IndentApprovalWorkflowTemplateExists(): Boolean
+    var
+        Workflow: Record Workflow;
+        WorkflowSetup: Codeunit "Workflow Setup";
+    begin
+        Workflow.SetRange(Code, WorkflowSetup.GetWorkflowTemplateCode(GetIndentApprovalWorkflowCode()));
+        Workflow.SetRange(Template, true);
+        exit(not Workflow.IsEmpty());
+    end;
+
+    local procedure GetIndentApprovalWorkflowCode(): Code[17]
+    begin
+        exit('INDENTAPW');
     end;
     #endregion Add Indent Approval To Template
     #region Workflow Setup Subscribers

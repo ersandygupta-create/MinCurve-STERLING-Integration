@@ -28,17 +28,18 @@ pageextension 50087 "E3 Indent Workflows" extends Workflows
 
                 trigger OnAction()
                 var
-                    Workflow: Record Workflow;
                     E3ApprovalMgmt: Codeunit "E3 Indent Approval Mgmt.";
                     WorkflowSetup: Codeunit "Workflow Setup";
                 begin
-                    Workflow.Reset();
-                    Workflow.SetRange(Template, true);
-                    Workflow.SetFilter(Code, 'IndentDOC');
-                    IF not Workflow.IsEmpty() then exit;
+                    if E3ApprovalMgmt.IndentApprovalWorkflowTemplateExists() then
+                        exit;
+
                     WorkflowSetup.InitWorkflow();
                     E3ApprovalMgmt.InsertIndentApprovalWorkflowTemplate();
+                    ReqTemplateVisible := not E3ApprovalMgmt.IndentApprovalWorkflowTemplateExists();
+                    CurrPage.Update(false);
                 end;
+
             }
         }
         addlast(Category_Process)
@@ -50,14 +51,12 @@ pageextension 50087 "E3 Indent Workflows" extends Workflows
     }
     trigger OnOpenPage()
     var
-        Workflow: Record Workflow;
+        E3ApprovalMgmt: Codeunit "E3 Indent Approval Mgmt.";
     begin
-        Workflow.Reset();
-        Workflow.SetRange(Template, true);
-        Workflow.SetFilter(Code, 'IndentDOC');
-        IF Workflow.IsEmpty() then ReqTemplateVisible := true;
+        ReqTemplateVisible := not E3ApprovalMgmt.IndentApprovalWorkflowTemplateExists();
     end;
 
     var
         ReqTemplateVisible: Boolean;
+
 }
