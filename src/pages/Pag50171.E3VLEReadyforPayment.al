@@ -462,10 +462,12 @@ page 50171 "E3 VLE Ready for Payment"
                 trigger OnAction()
                 var
                     VendorLedgerEntry: Record "Vendor Ledger Entry";
+                    budgetUtilizationLog: Record "E3 Budget Utilization Log";
                     GenJournalBatch: Record "Gen. Journal Batch";
                     GenJnlManagement: Codeunit GenJnlManagement;
                     CreatePayment: Page "Create Bank Payment";
                     ExportPaymentFile: XmlPort "Bank Payment Export";
+                    PaymentDocNo: Code[20];
                 begin
 
                     //ExportPaymentFile.Run();
@@ -478,6 +480,7 @@ page 50171 "E3 VLE Ready for Payment"
                         if VendorLedgerEntry.FindSet() then
                             repeat
                                 VendorLedgerEntry.CalcFields("Remaining Amount");
+                                PaymentDocNo := GetCreatedPaymentDocNo(GenJournalBatch, VendorLedgerEntry);
                                 if VendorLedgerEntry."Remaining Amount" = 0 then
                                     VendorLedgerEntry."Ready for Payment" := true
                                 else
@@ -485,6 +488,13 @@ page 50171 "E3 VLE Ready for Payment"
                                 VendorLedgerEntry."CR User Id" := UserId;
                                 VendorLedgerEntry."CR DateTime" := CurrentDateTime;
                                 VendorLedgerEntry.Modify(true);
+                                budgetUtilizationLog.Reset();
+                                budgetUtilizationLog.SetRange("Vendor Ledger Entry No.", VendorLedgerEntry."Entry No.");
+                                budgetUtilizationLog.SetRange("Payment Documnet No.", '');
+                                if budgetUtilizationLog.Find('-') then begin
+                                    budgetUtilizationLog."Payment Documnet No." := PaymentDocNo;
+                                    budgetUtilizationLog.Modify(false);
+                                end;
                             until VendorLedgerEntry.Next() = 0;
                         Clear(CreatePayment);
                     end
@@ -730,6 +740,35 @@ page 50171 "E3 VLE Ready for Payment"
     begin
         DimensionManagement.UseShortcutDims(Dim1Visible, Dim2Visible, Dim3Visible, Dim4Visible, Dim5Visible, Dim6Visible, Dim7Visible, Dim8Visible);
     end;
+
+    local procedure GetCreatedPaymentDocNo(
+    GenJournalBatch: Record "Gen. Journal Batch";
+    VendorLedgEntry: Record "Vendor Ledger Entry"): Code[20]
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+    begin
+        GenJnlLine.Reset();
+        GenJnlLine.SetRange("Journal Template Name", GenJournalBatch."Journal Template Name");
+        GenJnlLine.SetRange("Journal Batch Name", GenJournalBatch.Name);
+        GenJnlLine.SetRange("Account Type", GenJnlLine."Account Type"::Vendor);
+        GenJnlLine.SetRange("Account No.", VendorLedgEntry."Vendor No.");
+        GenJnlLine.SetRange("Applies-to Doc. Type", GenJnlLine."Applies-to Doc. Type"::Invoice);
+        GenJnlLine.SetRange("Applies-to Doc. No.", VendorLedgEntry."Document No.");
+        if GenJnlLine.FindFirst() then
+            exit(GenJnlLine."Document No.");
+
+        // Fallback when CreatePayment applies via Applies-to ID instead of Applies-to Doc. No.
+        GenJnlLine.SetRange("Applies-to Doc. Type");
+        GenJnlLine.SetRange("Applies-to Doc. No.");
+        if VendorLedgEntry."Applies-to ID" <> '' then begin
+            GenJnlLine.SetRange("Applies-to ID", VendorLedgEntry."Applies-to ID");
+            if GenJnlLine.FindFirst() then
+                exit(GenJnlLine."Document No.");
+        end;
+
+        exit('');
+    end;
+
 
     local procedure GetBatchRecords(var GenJournalBatch: Record "Gen. Journal Batch"; CreatePayment: Page "Create Bank Payment")
     var

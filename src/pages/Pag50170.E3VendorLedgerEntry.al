@@ -536,7 +536,7 @@ page 50170 "E3 Vendor Ledger Entries"
                         VLE.Reset();
                         VLE.SetRange("Global Dimension 1 Code", userSetup."Purchase Resp. Ctr. Filter");
                         VLE.SetRange(Select, true);
-                        if VLE.FindSet() then begin
+                        if VLE.FindSet() then
                             repeat
                                 VendorTotals.Get(VLE."Vendor No.", VendorAmt);
 
@@ -601,9 +601,10 @@ page 50170 "E3 Vendor Ledger Entries"
                                     VLE."RP User Id" := UserId;
                                     VLE."RP DateTime" := CurrentDateTime;
                                     VLE.Modify(true);
+                                    LogBudgetUtilization(VLE, budgetLineUpd, userSetup."Purchase Resp. Ctr. Filter", Abs(VendorAmt));
                                 end;
                             until VLE.Next() = 0;
-                        end;
+
                         budgetLineUpd.validate("Processed Amount", budgetLineUpd."Processed Amount" + abs(totAmount));
                         budgetLineUpd.Modify();
                         Message('All selected records have been marked as Ready for Payment.');
@@ -757,6 +758,33 @@ page 50170 "E3 Vendor Ledger Entries"
                 end;
             until VLE.Next() = 0;
     end;
+
+    local procedure LogBudgetUtilization(
+    VendorLedgEntry: Record "Vendor Ledger Entry";
+    BudgetLine: Record "E3 Budget Line";
+    UnitCode: Code[20];
+    SettledAmount: Decimal)
+    var
+        UtilLog: Record "E3 Budget Utilization Log";
+        NextEntryNo: Integer;
+    begin
+        UtilLog.LockTable();
+        if UtilLog.FindLast() then
+            NextEntryNo := UtilLog."Entry No." + 1
+        else
+            NextEntryNo := 1;
+
+        UtilLog.Init();
+        UtilLog."Entry No." := NextEntryNo;
+        UtilLog."Vendor Ledger Entry No." := VendorLedgEntry."Entry No.";
+        UtilLog."Document No." := VendorLedgEntry."Document No.";
+        UtilLog."Amount Settled" := VendorLedgEntry."Amount to Pay";
+        UtilLog."Budget Document No." := BudgetLine."Document No.";
+        UtilLog."Unit Code" := UnitCode;
+        UtilLog."Budget Line Entry No." := BudgetLine."Entry No.";
+        UtilLog.Insert(true);
+    end;
+
 
 }
 

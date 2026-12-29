@@ -82,6 +82,30 @@ page 50224 "E3 Budget Lines"
             }
         }
     }
+    actions
+    {
+        area(Processing)
+        {
+            action(ViewUtilizationLog)
+            {
+                ApplicationArea = All;
+                Caption = 'Utilization Log';
+                Image = Ledger;
+                ToolTip = 'View settled budget utilization entries for this budget line.';
+
+                trigger OnAction()
+                var
+                    BudgetUtilizationLogPage: Page "E3 Budget Utilization Log";
+                begin
+                    if (Rec."Document No." = '') or (Rec."Entry No." = 0) then
+                        exit;
+
+                    BudgetUtilizationLogPage.SetBudgetLineFilter(Rec."Document No.", Rec."Entry No.");
+                    BudgetUtilizationLogPage.Run();
+                end;
+            }
+        }
+    }
     trigger OnAfterGetCurrRecord()
     var
         BudgetRevision: Record "E3 Budget Revision";
