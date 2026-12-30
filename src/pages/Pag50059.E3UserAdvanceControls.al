@@ -280,4 +280,16 @@ page 50059 "E3 Advanced User Control Setup"
             }
         }
     }
+    trigger OnOpenPage()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if not UserSetup.Get(UserId()) then
+            Error('User Setup is not configured for user %1.', UserId());
+
+        if not UserSetup."Advance Control Access" then
+            Error(
+                'You do not have permission to access Advanced Controls. ' +
+                'Please contact with Akhilesh/Abhishek.');
+    end;
 }

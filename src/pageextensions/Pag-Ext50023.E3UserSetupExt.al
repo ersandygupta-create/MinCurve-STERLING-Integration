@@ -55,6 +55,12 @@ pageextension 50023 "E3 User Setup Ext" extends "User Setup"
                 ApplicationArea = All;
                 ToolTip = 'Specifies the value of the Purchase VendorCode Name Edit field.';
             }
+            field("Advance Control Access"; Rec."Advance Control Access")
+            {
+                ApplicationArea = All;
+                Caption = 'Advance Control Access';
+                ToolTip = 'Specifies whether the user is allowed to access advanced control settings.';
+            }
         }
     }
     actions

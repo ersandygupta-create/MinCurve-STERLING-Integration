@@ -272,5 +272,10 @@ tableextension 50027 "E3 Uset Setup Ext" extends "User Setup"
             ToolTip = 'Specifies whether the user is allowed to delete bank account records.';
             DataClassification = CustomerContent;
         }
+        field(50051; "Advance Control Access"; Boolean)
+        {
+            Caption = 'Advance Control Access';
+            DataClassification = CustomerContent;
+        }
     }
 }
