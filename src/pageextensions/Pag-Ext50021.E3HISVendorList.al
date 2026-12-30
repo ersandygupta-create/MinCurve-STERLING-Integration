@@ -43,6 +43,8 @@ pageextension 50021 "E3 HIS Vendor List" extends "Vendor List"
     begin
         if not UserSetup.Get(UserId()) then
             exit;
+        if not UserSetup."Vendor View" then
+            Error('You are not authorized to view Vendor records. Please contact your administrator.');
 
         if UserSetup."Purchase Resp. Ctr. Filter" = '' then
             exit;

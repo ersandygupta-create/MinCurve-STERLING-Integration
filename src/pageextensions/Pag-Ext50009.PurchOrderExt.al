@@ -118,6 +118,8 @@ pageextension 50009 "E3 HIS Purchase Order" extends "Purchase Order"
         UserSetup: Record "User Setup";
     begin
         UserSetup.Get(UserId());
+        if not UserSetup."Purchase Order" then
+            Error('You do not have permission to open Purchase Order.');
         CanEditPurchaseVendor := UserSetup."Purchase VendorCode Name Edit";
 
     end;

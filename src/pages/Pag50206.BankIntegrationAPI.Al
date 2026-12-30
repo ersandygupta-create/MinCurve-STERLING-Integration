@@ -7,10 +7,8 @@ page 50206 "E3 Bank Integration API Page"
     APIGroup = 'bank';
     APIVersion = 'v2.0';
     Caption = 'Bank Integration API';
-
     EntityName = 'bankIntegrationFile';
     EntitySetName = 'bankIntegrationFiles';
-
     DelayedInsert = true;
 
     layout

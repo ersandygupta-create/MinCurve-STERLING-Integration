@@ -166,5 +166,15 @@ pageextension 50020 "E3 Bank Acc. Ledger Entrie" extends "Bank Account Ledger En
             }
         }
     }
+    trigger OnOpenPage()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if not UserSetup.Get(UserId()) then
+            exit;
+
+        if not UserSetup."Bank Ledger View" then
+            Error('You do not have permission to open Bank Account Ledger Entries. Please contact your administrator.');
+    end;
 }
 

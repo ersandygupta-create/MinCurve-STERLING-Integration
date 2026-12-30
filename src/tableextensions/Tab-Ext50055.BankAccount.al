@@ -50,6 +50,46 @@ tableextension 50055 "Bank Account" extends "Bank Account"
             Error('You cannot modify the Bank No.');
     end;
 
+    trigger OnBeforeInsert()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if not UserSetup.Get(UserId()) then
+            Error('User Setup is not configured for user %1.', UserId());
+
+        if not UserSetup."Bank Account Insert" then
+            Error(
+                'You do not have permission to create a new Bank Account. ' +
+                'Please contact your administrator.');
+    end;
+
+    trigger OnBeforeModify()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if not UserSetup.Get(UserId()) then
+            Error('User Setup is not configured for user %1.', UserId());
+
+        if not UserSetup."Bank Account Modify" then
+            Error(
+                'You do not have permission to modify Bank Account %1. ' +
+                'Please contact your administrator.',
+                Rec."No.");
+    end;
+
+    trigger OnBeforeDelete()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if not UserSetup.Get(UserId()) then
+            Error('User Setup is not configured for user %1.', UserId());
+
+        if not UserSetup."Bank Account Delete" then
+            Error(
+                'You do not have permission to delete Bank Account %1. ' +
+                'Please contact your administrator.',
+                Rec."No.");
+    end;
 
 }
 

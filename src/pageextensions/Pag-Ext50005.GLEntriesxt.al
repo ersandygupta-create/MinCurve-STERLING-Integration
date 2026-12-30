@@ -180,6 +180,17 @@ pageextension 50005 "E3 HIS G/L Entries" extends "General Ledger Entries"
 
 
     }
+    trigger OnOpenPage()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if not UserSetup.Get(UserId()) then
+            exit;
+
+        if not UserSetup."G/L Entry View" then
+            Error('You do not have permission to open GL Entries. Please contact your administrator.');
+    end;
+
     var
         GLEntry: Record "G/L Entry";
 }
