@@ -23,7 +23,8 @@ pageextension 50022 "E3 HIS Customer List" extends "Customer List"
     begin
         if not UserSetup.Get(UserId()) then
             exit;
-
+        if not UserSetup."Customer View" then
+            Error('You are not authorized to view Customer records. Please contact your administrator.');
         if UserSetup."Purchase Resp. Ctr. Filter" = '' then
             exit;
 

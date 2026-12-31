@@ -55,7 +55,8 @@ pageextension 50060 "E3 Chart of Accounts List" extends "Chart of Accounts"
     begin
         if not UserSetup.Get(UserId()) then
             exit;
-
+        if not UserSetup."GL View" then
+            Error('You are not authorized to view GL Account. Please contact your administrator.');
         if UserSetup."Purchase Resp. Ctr. Filter" = '' then
             exit;
 

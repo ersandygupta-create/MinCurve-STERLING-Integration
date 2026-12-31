@@ -55,6 +55,28 @@ pageextension 50023 "E3 User Setup Ext" extends "User Setup"
                 ApplicationArea = All;
                 ToolTip = 'Specifies the value of the Purchase VendorCode Name Edit field.';
             }
+            field("Advance Control Access"; Rec."Advance Control Access")
+            {
+                ApplicationArea = All;
+                Caption = 'Advance Control Access';
+                ToolTip = 'Specifies whether the user is allowed to access advanced control settings.';
+            }
+        }
+    }
+    actions
+    {
+        addlast(Processing)
+        {
+            action("E3 Master Permissions")
+            {
+                ApplicationArea = All;
+                Visible = true;
+                Caption = 'Advanced Controls';
+                ToolTip = 'Open the master permissions for the selected user.';
+                Image = Permission;
+                RunObject = page "E3 Advanced User Control Setup";
+                RunPageLink = "User ID" = field("User ID");
+            }
         }
     }
 }

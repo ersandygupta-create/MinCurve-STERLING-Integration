@@ -108,16 +108,15 @@ pageextension 50007 "E3 Bank Payment Voucher" extends "Bank Payment Voucher"
                 RunPageMode = Edit;
             }
         }
-        addafter("Test Report")
-        {
-            action("Bank Payment NotePad")
-            {
-                ApplicationArea = Basic, Suite;
-                Caption = 'Bank Payment NotePad';
-                Image = XmlPort;
-                //RunObject = xmlport "3E Bank Payment Notepad";
-                RunPageMode = Edit;
-            }
-        }
     }
+    trigger OnOpenPage()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        UserSetup.Get(UserId());
+
+        if not UserSetup."Bank Payment Voucher" then
+            Error('You do not have permission to open Bank Payment Voucher.');
+    end;
+
 }

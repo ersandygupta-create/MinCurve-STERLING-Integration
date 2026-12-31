@@ -114,9 +114,6 @@ pageextension 50053 "E3 HIS Vend. Ledger Entries" extends "Vendor Ledger Entries
             {
                 ApplicationArea = All;
             }
-
-
-
         }
     }
 
@@ -158,6 +155,17 @@ pageextension 50053 "E3 HIS Vend. Ledger Entries" extends "Vendor Ledger Entries
             IF UserSetup."Vendor Ledger View" <> TRUE THEN
                 ERROR('Permission of Vendor Ledger View is not added in your access. If required please contact to IT Administrator ');
     END;
+
+    trigger OnOpenPage()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if not UserSetup.Get(UserId()) then
+            exit;
+
+        if not UserSetup."Vendor Ledger View" then
+            Error('You do not have permission to open Vendor Ledger Entries. Please contact your administrator.');
+    end;
 
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";

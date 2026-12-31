@@ -207,7 +207,16 @@ pageextension 50025 "E3 Purchase Invoice" extends 9308
                         SelectedCount);
                 end;
             }
-
         }
     }
+    trigger OnOpenPage()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        UserSetup.Get(UserId());
+
+        if not UserSetup."Purchase Invoice" then
+            Error('You do not have permission to open Purchase Invoice.');
+    end;
+
 }
