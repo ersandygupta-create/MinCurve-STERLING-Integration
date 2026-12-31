@@ -134,7 +134,7 @@ tableextension 50000 "E3 HIS Vendor Ext" extends Vendor
         if not UserSetup.Get(UserId()) then
             Error('User Setup is not configured for user %1.', UserId());
 
-        if UserSetup."Vendor Modify" then
+        if not UserSetup."Vendor Modify" then
             Error(
                 'You do not have permission to modify Vendor %1. ' +
                 'Please contact your administrator.',
