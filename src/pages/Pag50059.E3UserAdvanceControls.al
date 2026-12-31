@@ -290,6 +290,6 @@ page 50059 "E3 Advanced User Control Setup"
         if not UserSetup."Advance Control Access" then
             Error(
                 'You do not have permission to access Advanced Controls. ' +
-                'Please contact with Akhilesh/Abhishek.');
+                'Please contact your administrator.');
     end;
 }
