@@ -78,6 +78,9 @@ report 50028 "GRN Report Print"
             column(CapexType; "Purch. Rcpt. Header"."E3 Capex Type")
             {
             }
+            column(VenInvNo; "Purch. Rcpt. Header"."Vendor Invoice No.")
+            {
+            }
             column(Createdby; userc."User Name")
             {
             }

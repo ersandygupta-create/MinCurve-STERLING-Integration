@@ -278,6 +278,7 @@ report 50023 "GRN Report"
         ExcelBuf.AddColumn('Order Date', false, '', true, false, true, '', ExcelBuf."Cell Type"::Text);//Transaction Type
         ExcelBuf.AddColumn('GRN No.', false, '', true, false, true, '', ExcelBuf."Cell Type"::Text);//Financial Year
         ExcelBuf.AddColumn('GRN Date', false, '', true, false, true, '', ExcelBuf."Cell Type"::Text);//Transaction Type
+        ExcelBuf.AddColumn('Vendor Invoice No.', false, '', true, false, true, '', ExcelBuf."Cell Type"::Text);
         ExcelBuf.AddColumn('Invoice No.', false, '', true, false, true, '', ExcelBuf."Cell Type"::Text);//Financial Quarter
         ExcelBuf.AddColumn('Invoice Date', false, '', true, false, true, '', ExcelBuf."Cell Type"::Text);//Transaction Type
         ExcelBuf.AddColumn('Business Unit', false, '', true, false, true, '', ExcelBuf."Cell Type"::Text);//Type of Document
@@ -331,6 +332,7 @@ report 50023 "GRN Report"
         ExcelBuf.AddColumn(PurchRecHeader."Order Date", false, '', false, false, false, '', ExcelBuf."Cell Type"::Text);//company
         ExcelBuf.AddColumn(PurchRecHeader."No.", false, '', false, false, false, '', ExcelBuf."Cell Type"::Text);//company
         ExcelBuf.AddColumn(PurchRecHeader."Posting Date", false, '', false, false, false, '', ExcelBuf."Cell Type"::Text);//company
+        ExcelBuf.AddColumn(PurchRecHeader."Vendor Invoice No.", false, '', false, false, false, '', ExcelBuf."Cell Type"::Text);//company
         PurchaseHeader.Reset();
         PurchaseHeader.SetRange("No.", PurchRecHeader."Order No.");
         if PurchaseHeader.FindFirst() then;

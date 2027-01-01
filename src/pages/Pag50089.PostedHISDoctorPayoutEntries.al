@@ -70,8 +70,6 @@ page 50089 "E3 Posted HIS Doctor Payout"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the net payout amount after TDS deduction.';
                 }
-
-                // Global Dimension 1
                 field("Global Dimension 1 Code"; Rec."Global Dimension 1 Code")
                 {
                     ApplicationArea = All;
@@ -83,8 +81,6 @@ page 50089 "E3 Posted HIS Doctor Payout"
                     ToolTip = 'Specifies the Global Dimension 1 name.';
                     Editable = false;
                 }
-
-                // Shortcut Dimension 3
                 field("Shortcut Dimension 3 Code"; Rec."Shortcut Dimension 3 Code")
                 {
                     ApplicationArea = All;
@@ -96,8 +92,6 @@ page 50089 "E3 Posted HIS Doctor Payout"
                     ToolTip = 'Specifies the Shortcut Dimension 3 name.';
                     Editable = false;
                 }
-
-                // Global Dimension 2
                 field("Global Dimension 2 Code"; Rec."Global Dimension 2 Code")
                 {
                     ApplicationArea = All;
@@ -119,6 +113,37 @@ page 50089 "E3 Posted HIS Doctor Payout"
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the payout month and year.';
+                }
+
+                field("Voucher No."; Rec."Voucher No.")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the voucher number.';
+                }
+                field("Voucher Date"; Rec."Voucher Date")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the voucher date.';
+                }
+                field("Posted By"; Rec."Posted By")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the user who posted the voucher.';
+                }
+                field("Posted Date"; Rec."Posted Date")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the date when the voucher was posted.';
+                }
+                field("Error Description"; Rec."Error Description")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the error description if voucher posting fails.';
+                }
+                field(IsCreated; Rec.IsCreated)
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies whether the voucher has been successfully created or posted.';
                 }
             }
         }

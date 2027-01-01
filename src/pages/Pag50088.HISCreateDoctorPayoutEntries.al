@@ -110,7 +110,6 @@ page 50088 "E3 HIS Doctor Payout Entries"
                     ToolTip = 'Specifies the Global Dimension 2 name.';
                     Editable = false;
                 }
-
                 field("Line Narration"; Rec."Line Narration")
                 {
                     ApplicationArea = All;
@@ -120,6 +119,36 @@ page 50088 "E3 HIS Doctor Payout Entries"
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the payout month and year.';
+                }
+                field("Voucher No."; Rec."Voucher No.")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the voucher number.';
+                }
+                field("Voucher Date"; Rec."Voucher Date")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the voucher date.';
+                }
+                field("Posted By"; Rec."Posted By")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the user who posted the voucher.';
+                }
+                field("Posted Date"; Rec."Posted Date")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the date when the voucher was posted.';
+                }
+                field("Error Description"; Rec."Error Description")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the error description if voucher posting fails.';
+                }
+                field(IsCreated; Rec.IsCreated)
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies whether the voucher has been successfully created or posted.';
                 }
             }
         }
