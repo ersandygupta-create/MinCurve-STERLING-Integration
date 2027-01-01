@@ -3145,8 +3145,9 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         if not RevenueSetup.FindFirst() then
                             txtSalesAccount := 'Revenue Account Missing'
                         else
-                            if (RevenueSetup."Account No." <> '') and ((IntegrationSetup."Revenue/Rev. Cancel Handling" <> IntegrationSetup."Revenue/Rev. Cancel Handling"::"Via Invoices") or
-                                (RevenueSetup."Discount G/L Account" <> '')) and (RevenueSetup."MOU Discount G/L Account" <> '') then begin
+                            // if (RevenueSetup."Account No." <> '') and ((IntegrationSetup."Revenue/Rev. Cancel Handling" <> IntegrationSetup."Revenue/Rev. Cancel Handling"::"Via Invoices") or
+                            //     (RevenueSetup."Discount G/L Account" <> '')) and (RevenueSetup."MOU Discount G/L Account" <> '') then begin
+                            if (RevenueSetup."Account No." <> '') and (RevenueSetup."Discount G/L Account" <> '') and (RevenueSetup."MOU Discount G/L Account" <> '') then begin
                                 HISRevenueLine."Account Type" := RevenueSetup."Account Type";
                                 HISRevenueLine."Account No." := RevenueSetup."Account No.";
                                 HISRevenueLine."Discount G/L Account" := RevenueSetup."Discount G/L Account";
@@ -4819,7 +4820,11 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         if not RevenueSetup.FindFirst() then
                             txtSalesAccount := 'Revenue Account Missing'
                         else
-                            if (RevenueSetup."Account No." <> '') and (RevenueSetup."Discount G/L Account" <> '') and (RevenueSetup."MOU Discount G/L Account" <> '') then begin
+                            //if (RevenueSetup."Account No." <> '') and (RevenueSetup."Discount G/L Account" <> '') and (RevenueSetup."MOU Discount G/L Account" <> '') then begin
+                            if (RevenueSetup."Account No." <> '') and
+                              ((IntegrationSetup."Revenue/Rev. Cancel Handling" <> IntegrationSetup."Revenue/Rev. Cancel Handling"::"Via Invoices") or
+                               ((RevenueSetup."Discount G/L Account" <> '') and (RevenueSetup."MOU Discount G/L Account" <> '')))
+                           then begin
                                 HISRevenueLine."Account Type" := RevenueSetup."Account Type";
                                 HISRevenueLine."Account No." := RevenueSetup."Account No.";
                                 HISRevenueLine."Discount G/L Account" := RevenueSetup."Discount G/L Account";
