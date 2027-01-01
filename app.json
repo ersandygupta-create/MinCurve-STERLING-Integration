@@ -2,7 +2,7 @@
   "id": "114f3136-054e-4849-b286-c2f4c28b5e46",
   "name": "STERLING Integration",
   "publisher": "MindCurve",
-  "version": "1.0.0.0",
+  "version": "1.0.0.1",
   "brief": "STERLING Integration",
   "description": "HIS STERLING Integration",
    "privacyStatement": "https://MindCurve.in",
@@ -52,13 +52,8 @@
                 "name": "India TCS",
                 "publisher":"Microsoft",
                 "version": "1.0.0.0"
-                },
-                {
-                    "id": "dcff6726-726d-4af1-92a6-0c0fee598296",
-                    "name": "Responsibility Management",
-                    "publisher": "Edhate",
-                    "version": "1.0.0.3"
                 }
+
 
   ],
   "screenshots": [],

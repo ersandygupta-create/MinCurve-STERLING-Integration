@@ -14,7 +14,17 @@ table 50020 "E3 HIS Doctor Payout"
         field(2; "Doctors Code"; Code[20])
         {
             Caption = 'Doctors Code';
+            TableRelation = Vendor."No.";
             DataClassification = CustomerContent;
+            trigger OnValidate()
+            var
+                VendorRec: Record Vendor;
+            begin
+                if VendorRec.Get(Rec."Doctors Code") then
+                    Rec."Doctor Name" := VendorRec.Name
+                else
+                    Clear(Rec."Doctor Name");
+            end;
         }
         field(3; "Doctor Name"; Text[100])
         {
@@ -24,12 +34,20 @@ table 50020 "E3 HIS Doctor Payout"
         field(4; "Payout Category"; Code[20])
         {
             Caption = 'Payout Category';
+            TableRelation = "E3 HIS GL Accounts Mapping"."MOP Code" where(Type = const(Doctor));
             DataClassification = CustomerContent;
         }
         field(5; "Document Date"; Date)
         {
             Caption = 'Document Date';
             DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            begin
+                if "Document Date" > WorkDate() then
+                    FieldError("Document Date", DateAfterWorkDateErr);
+                CheckReferenceDate();
+            end;
         }
         field(6; "Reference No"; Code[35])
         {
@@ -40,6 +58,11 @@ table 50020 "E3 HIS Doctor Payout"
         {
             Caption = 'Reference Date';
             DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            begin
+                CheckReferenceDate();
+            end;
         }
         field(8; "TDS Base Amount"; Decimal)
         {
@@ -50,6 +73,7 @@ table 50020 "E3 HIS Doctor Payout"
         field(9; "TDS Section"; Code[20])
         {
             Caption = 'TDS Section';
+            TableRelation = "TDS Section";
             DataClassification = CustomerContent;
         }
         field(10; "TDS Amount"; Decimal)
@@ -70,6 +94,15 @@ table 50020 "E3 HIS Doctor Payout"
             TableRelation = "Dimension Value".Code
                 where("Global Dimension No." = const(1));
             DataClassification = CustomerContent;
+            trigger OnValidate()
+            var
+                DimensionValue: Record "Dimension Value";
+            begin
+                if DimensionValue.Get(Rec."Global Dimension 1 Code") then
+                    Rec."Global Dimension 1 Name" := DimensionValue.Name
+                else
+                    Clear(Rec."Global Dimension 1 Name");
+            end;
         }
         field(13; "Global Dimension 1 Name"; Text[100])
         {
@@ -104,6 +137,15 @@ table 50020 "E3 HIS Doctor Payout"
             TableRelation = "Dimension Value".Code
                 where("Global Dimension No." = const(2));
             DataClassification = CustomerContent;
+            trigger OnValidate()
+            var
+                DimensionValue: Record "Dimension Value";
+            begin
+                if DimensionValue.Get(Rec."Global Dimension 2 Code") then
+                    Rec."Global Dimension 2 Name" := DimensionValue.Name
+                else
+                    Clear(Rec."Global Dimension 2 Name");
+            end;
         }
         field(17; "Global Dimension 2 Name"; Text[100])
         {
@@ -115,7 +157,6 @@ table 50020 "E3 HIS Doctor Payout"
                     Code = field("Global Dimension 2 Code")));
             Editable = false;
         }
-
         field(18; "Line Narration"; Text[250])
         {
             Caption = 'Line Narration';
@@ -131,6 +172,31 @@ table 50020 "E3 HIS Doctor Payout"
             Caption = 'IsCreated';
             DataClassification = CustomerContent;
         }
+        field(21; "Voucher No."; Code[20])
+        {
+            Caption = 'Voucher No.';
+            DataClassification = CustomerContent;
+        }
+        field(22; "Voucher Date"; Date)
+        {
+            Caption = 'Voucher Date';
+            DataClassification = CustomerContent;
+        }
+        field(23; "Posted By"; Code[50])
+        {
+            Caption = 'Posted By';
+            DataClassification = CustomerContent;
+        }
+        field(24; "Posted Date"; Date)
+        {
+            Caption = 'Posted Date';
+            DataClassification = CustomerContent;
+        }
+        field(25; "Error Description"; Text[250])
+        {
+            Caption = 'Error Description';
+            DataClassification = CustomerContent;
+        }
     }
 
     keys
@@ -140,4 +206,19 @@ table 50020 "E3 HIS Doctor Payout"
             Clustered = true;
         }
     }
+    var
+        DateAfterWorkDateErr: Label 'cannot be later than the work date';
+        ReferenceAfterDocumentDateErr: Label 'cannot be later than the document date';
+
+    local procedure CheckReferenceDate()
+    begin
+        if "Reference Date" = 0D then
+            exit;
+        if "Reference Date" > WorkDate() then
+            FieldError("Reference Date", DateAfterWorkDateErr);
+        TestField("Document Date");
+        if "Reference Date" > "Document Date" then
+            FieldError("Reference Date", ReferenceAfterDocumentDateErr);
+    end;
+
 }

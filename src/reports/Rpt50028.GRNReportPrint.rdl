@@ -750,6 +750,39 @@
               <PaddingBottom>2pt</PaddingBottom>
             </Style>
           </Textbox>
+          <Textbox Name="VendorInvoiceNoCaption">
+            <rd:DefaultName>Textbox5</rd:DefaultName>
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>Vendor Invoice No.:</Value>
+                    <Style>
+                      <FontFamily>Segoe UI</FontFamily>
+                      <FontSize>8pt</FontSize>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style />
+              </Paragraph>
+            </Paragraphs>
+            <Top>2.11457in</Top>
+            <Left>5.1736in</Left>
+            <Height>0.16667in</Height>
+            <Width>1in</Width>
+            <ZIndex>28</ZIndex>
+            <Style>
+              <Border>
+                <Style>None</Style>
+              </Border>
+              <PaddingLeft>2pt</PaddingLeft>
+              <PaddingRight>2pt</PaddingRight>
+              <PaddingTop>2pt</PaddingTop>
+              <PaddingBottom>2pt</PaddingBottom>
+            </Style>
+          </Textbox>
           <Textbox Name="Textbox23">
             <rd:DefaultName>Textbox5</rd:DefaultName>
             <CanGrow>true</CanGrow>
@@ -960,8 +993,43 @@
               <PaddingBottom>2pt</PaddingBottom>
             </Style>
           </Textbox>
+          <Textbox Name="VenInvNo">
+            <rd:DefaultName>Textbox5</rd:DefaultName>
+            <CanGrow>true</CanGrow>
+            <KeepTogether>true</KeepTogether>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=First(Fields!VenInvNo.Value, "DataSet_Result")</Value>
+                    <Style>
+                      <FontFamily>Segoe UI</FontFamily>
+                      <FontSize>8pt</FontSize>
+                    </Style>
+                  </TextRun>
+                </TextRuns>
+                <Style>
+                  <TextAlign>Left</TextAlign>
+                </Style>
+              </Paragraph>
+            </Paragraphs>
+            <Top>2.11457in</Top>
+            <Left>6.1736in</Left>
+            <Height>0.16667in</Height>
+            <Width>1.42708in</Width>
+            <ZIndex>29</ZIndex>
+            <Style>
+              <Border>
+                <Style>None</Style>
+              </Border>
+              <PaddingLeft>2pt</PaddingLeft>
+              <PaddingRight>2pt</PaddingRight>
+              <PaddingTop>2pt</PaddingTop>
+              <PaddingBottom>2pt</PaddingBottom>
+            </Style>
+          </Textbox>
           <Line Name="Line1">
-            <Top>2.16318in</Top>
+            <Top>2.33679in</Top>
             <Left>0.02778in</Left>
             <Height>0in</Height>
             <Width>7.5868in</Width>
@@ -2943,7 +3011,7 @@
               </TablixMembers>
             </TablixRowHierarchy>
             <DataSetName>DataSet_Result</DataSetName>
-            <Top>2.23263in</Top>
+            <Top>2.40624in</Top>
             <Left>0.02778in</Left>
             <Height>2in</Height>
             <Width>7.58679in</Width>
@@ -2972,7 +3040,7 @@
             </Style>
           </Image>
         </ReportItems>
-        <Height>4.26388in</Height>
+        <Height>4.43749in</Height>
         <Style />
       </Body>
       <Width>7.61458in</Width>
@@ -3092,6 +3160,9 @@ End Function
         </Field>
         <Field Name="CapexType">
           <DataField>CapexType</DataField>
+        </Field>
+        <Field Name="VenInvNo">
+          <DataField>VenInvNo</DataField>
         </Field>
         <Field Name="Createdby">
           <DataField>Createdby</DataField>
