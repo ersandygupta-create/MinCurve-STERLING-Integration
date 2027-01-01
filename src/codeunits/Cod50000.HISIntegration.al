@@ -110,7 +110,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         VendorRec.Validate("Global Dimension 1 Code", HisMasterStaging."Global Dimension 1 Code");
                         VendorRec.Validate("Location Code", HisMasterStaging."Global Dimension 1 Code");
                         VendorRec.Validate("Responsibility Center", HisMasterStaging."Global Dimension 1 Code");
-                        VendorRec.Validate("EDC Security Center Code", HisMasterStaging."Global Dimension 1 Code");
+                        //  VendorRec.Validate("EDC Security Center Code", HisMasterStaging."Global Dimension 1 Code");
                         VendorRec."P.A.N. No." := HisMasterStaging."P.A.N. No.";
                         VendorRec."GST Registration No." := HisMasterStaging."GST Registration No.";
                         VendorRec."GST Vendor Type" := HisMasterStaging."GST Vendor Type";
@@ -360,7 +360,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         Customer.Validate("Global Dimension 1 Code", HisMasterStaging."Global Dimension 1 Code");
                         Customer.Validate("Location Code", HisMasterStaging."Global Dimension 1 Code");
                         Customer.Validate("Responsibility Center", HisMasterStaging."Global Dimension 1 Code");
-                        Customer.Validate("EDC Security Center Code", HisMasterStaging."Global Dimension 1 Code");
+                        //   Customer.Validate("EDC Security Center Code", HisMasterStaging."Global Dimension 1 Code");
                         IF HisMasterStaging."GST Customer Type" = HisMasterStaging."GST Customer Type"::Registered then
                             IF (HisMasterStaging."GST Registration No." <> '') AND (HisMasterStaging."P.A.N. No." <> COPYSTR(HisMasterStaging."GST Registration No.", 3, 10)) THEN
                                 ERROR(SamePANErr);
