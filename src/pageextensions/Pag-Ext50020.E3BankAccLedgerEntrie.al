@@ -175,6 +175,12 @@ pageextension 50020 "E3 Bank Acc. Ledger Entrie" extends "Bank Account Ledger En
 
         if not UserSetup."Bank Ledger View" then
             Error('You do not have permission to open Bank Account Ledger Entries. Please contact your administrator.');
+
+        if UserSetup.Get(UserId) then
+            if UserSetup."Purchase Resp. Ctr. Filter" <> '' then
+                Rec.SetFilter(
+                    "Global Dimension 1 Code",
+                    UserSetup."Purchase Resp. Ctr. Filter");
     end;
 }
 

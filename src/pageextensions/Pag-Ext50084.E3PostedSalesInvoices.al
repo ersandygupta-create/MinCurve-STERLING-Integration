@@ -87,6 +87,17 @@ pageextension 50084 "E3 Posted Sales Invoices" extends "Posted Sales Invoices"
             }
         }
     }
+    trigger OnOpenPage()
+    var
+        UserSetup: Record "User Setup";
+    begin
+        if UserSetup.Get(UserId) then
+            if UserSetup."Sales Resp. Ctr. Filter" <> '' then
+                Rec.SetFilter(
+                    "Responsibility Center",
+                    UserSetup."Sales Resp. Ctr. Filter");
+    end;
+
     var
         SalesInvHeader: Record "Sales Invoice Header";
 }

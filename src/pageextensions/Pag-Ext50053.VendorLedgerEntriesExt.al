@@ -165,6 +165,12 @@ pageextension 50053 "E3 HIS Vend. Ledger Entries" extends "Vendor Ledger Entries
 
         if not UserSetup."Vendor Ledger View" then
             Error('You do not have permission to open Vendor Ledger Entries. Please contact your administrator.');
+
+        if UserSetup.Get(UserId) then
+            if UserSetup."Purchase Resp. Ctr. Filter" <> '' then
+                Rec.SetFilter(
+                    "Global Dimension 1 Code",
+                    UserSetup."Purchase Resp. Ctr. Filter");
     end;
 
     var
