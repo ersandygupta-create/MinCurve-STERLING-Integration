@@ -1,7 +1,7 @@
 report 50015 "Purchase Order Print"
 {
     ApplicationArea = All;
-    Caption = 'Purchase Order PrintNew';
+    Caption = 'Purchase Order Print';
     UsageCategory = ReportsAndAnalysis;
     DefaultLayout = RDLC;
     RDLCLayout = './src/reports/Rpt50015.PurchaseOrderPrint.rdl';
@@ -82,7 +82,7 @@ report 50015 "Purchase Order Print"
             column(PurchInvPostingDate; Format("Posting Date", 0, '<Day,2>/<Month,2>/<Year4>'))
             {
             }
-            column(Order_Date; Format("Order Date", 0, '<Day,2>/<Month,2>/<Year4>'))
+            column(Order_Date; Format("Order Date", 0, '<Day,2>-<Month Text,3>-<Year4>'))
             {
             }
             column(Status; Status)
@@ -97,7 +97,7 @@ report 50015 "Purchase Order Print"
             column(ApprovedBy; userId)
             {
             }
-            column(CreatedBy; PreparedBy)
+            column(CreatedBy; PurchaseHeader.SystemCreatedByFullName)
             {
             }
             column(SelltoCustomerNo; "Sell-to Customer No.")
@@ -494,7 +494,9 @@ report 50015 "Purchase Order Print"
             LineGSTAmount)
             {
             }
-            column(Planned_Receipt_Date; "Planned Receipt Date") { }
+            column(Planned_Receipt_Date; Format("Planned Receipt Date", 0, '<Day,2>-<Month Text,3>-<Year4>'))
+            {
+            }
             trigger OnPreDataItem()
             begin
                 SNo := 0;
