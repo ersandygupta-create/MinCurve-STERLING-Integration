@@ -20,6 +20,18 @@ pageextension 50061 "E3 HIS Purchase Invoice Card" extends "Purchase Invoice"
                 end;
             }
         }
+        addbefore("No.")
+        {
+            field("Voucher Type"; Rec."Voucher Type")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Voucher Type';
+            }
+        }
+        modify("No.")
+        {
+            Editable = Rec."Voucher Type" = '';
+        }
     }
     actions
     {
