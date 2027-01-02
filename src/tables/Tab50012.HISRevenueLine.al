@@ -300,7 +300,13 @@ table 50012 "E3 HIS Revenue Line"
             HISIntegrationSalesHdr.SetRange("Record Type", "Record Type");
             HISIntegrationSalesHdr.SetRange("Document Type", "Document Type");
             HISIntegrationSalesHdr.SetRange("Document No.", "Document No.");
-            HISIntegrationSalesHdr.FindFirst();
+            if HISIntegrationSalesHdr.FindFirst() then begin
+
+                rec."Shortcut Dimension 3 Code" := HISIntegrationSalesHdr."Speciality Code";
+                Rec."Shortcut Dimenion 3 Code Name" := HISIntegrationSalesHdr.Speciality;
+
+            end
+
         END;
     end;
 

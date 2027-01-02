@@ -118,7 +118,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         VendorRec."E3 MSME No." := HisMasterStaging."MSME No.";
                         VendorRec."Application Method" := HisMasterStaging."Application Method";
                         VendorRec."Payment Terms Code" := HisMasterStaging."Payment Terms Code";
-                        VendorRec."ARN No." := HisMasterStaging."GST Registration No.";
+                        //  VendorRec."ARN No." := HisMasterStaging."GST Registration No.";
                         GSTState := COPYSTR(HisMasterStaging."GST Registration No.", 1, 2);
                         //IF HisMasterStaging."GST Vendor Type" <> HisMasterStaging."GST Vendor Type"::Unregistered THEN BEGIN
                         if HisMasterStaging."GST Registration No." <> '' then begin
@@ -239,7 +239,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         VendorRec."E3 MSME No." := HisMasterStaging."MSME No.";
                         VendorRec."Application Method" := HisMasterStaging."Application Method";
                         VendorRec."Payment Terms Code" := HisMasterStaging."Payment Terms Code";
-                        VendorRec."ARN No." := HisMasterStaging."GST Registration No.";
+                        //VendorRec."ARN No." := HisMasterStaging."GST Registration No.";
                         GSTState := COPYSTR(HisMasterStaging."GST Registration No.", 1, 2);
                         //IF HisMasterStaging."GST Vendor Type" <> HisMasterStaging."GST Vendor Type"::Unregistered THEN BEGIN
                         if HisMasterStaging."GST Registration No." <> '' then begin
@@ -355,7 +355,7 @@ codeunit 50000 "E3 HIS Integration Mgmt."
                         if HisMasterStaging."GST Registration No." <> '' then
                             Customer."GST Customer Type" := Customer."GST Customer Type"::Registered;
                         //Customer."GST Customer Type" := HisMasterStaging."GST Customer Type";
-                        Customer."ARN No." := HisMasterStaging."GST Registration No.";
+                        //Customer."ARN No." := HisMasterStaging."GST Registration No.";
                         Customer.VALIDATE("E3 HIS Code", HisMasterStaging."HIS Code");
                         Customer.Validate("Global Dimension 1 Code", HisMasterStaging."Global Dimension 1 Code");
                         Customer.Validate("Location Code", HisMasterStaging."Global Dimension 1 Code");

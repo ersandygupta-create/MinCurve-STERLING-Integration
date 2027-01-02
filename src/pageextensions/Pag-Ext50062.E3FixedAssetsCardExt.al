@@ -14,104 +14,39 @@ pageextension 50062 "E3 HIS Fixed Assets Card" extends "Fixed Asset Card"
                 ToolTip = 'Specifies the value of the Model No. field.';
             }
         }
-        addafter(Description)
+        addlast(Content)
         {
-            field("Old Asset Code"; Rec."Old Asset Code")
+            group("FA Attributes")
             {
-                ApplicationArea = All;
-                Caption = 'Old Asset No.';
-                ToolTip = 'Old Asset No.';
-            }
-        }
-        addafter("FA Subclass Code")
-        {
-            field("Sub Asset Group Name"; Rec."Sub Asset Group Name")
-            {
-                Caption = 'Sub Asset Group Name';
-                ApplicationArea = All;
-                ToolTip = 'Sub Asset Group Name';
-            }
-            field("Nature Of Asset"; Rec."Nature Of Asset")
-            {
-                Caption = 'Nature of Asset';
-                ToolTip = 'Nature of Asset';
-                ApplicationArea = All;
-            }
-            field("Global Dimension 1 Code"; Rec."Global Dimension 1 Code")
-            {
-                ApplicationArea = All;
-                Caption = 'Global Dimension 1 Code';
-                ToolTip = 'Specifies the Global Dimension 1 Code.';
-            }
-            field("Global Dimension 2 Code"; Rec."Global Dimension 2 Code")
-            {
-                ApplicationArea = All;
-                Caption = 'Dept Code';
-                ToolTip = 'Specifies the Global Dimension 2 Code.';
-            }
+                Caption = 'JIMS Attributes';
+                field("Global Dimension 1 Code"; Rec."Global Dimension 1 Code")
+                {
+                    ApplicationArea = All;
+                    ShowMandatory = true;
+                    ToolTip = 'Specifies a value BU Code field.';
+                }
 
-        }
-        addlast(General)
-        {
-            field(Qty; Rec.Qty)
-            {
-                Caption = 'Quantity';
-                ToolTip = 'Quantity';
-                ApplicationArea = All;
-            }
-            field(Remark; Rec.Remark)
-            {
-                Caption = 'Remark';
-                ToolTip = 'Remark';
-                ApplicationArea = All;
-            }
-            field("Remarks 1"; Rec."Remarks 1")
-            {
-                ApplicationArea = All;
-                ToolTip = 'Specifies the Remarks 1.';
-            }
-            field("Remarks 2"; Rec."Remarks 2")
-            {
-                ApplicationArea = All;
-                ToolTip = 'Specifies the Remarks 2.';
-            }
-            field("Insurance Value"; Rec."Insurance Value")
-            {
-                ApplicationArea = All;
-                ToolTip = 'Specifies the Insurance Value.';
-            }
 
-        }
-        addlast(content)
-        {
-            group(Attributes)
+                field("Global Dimension 2 Code"; Rec."Global Dimension 2 Code")
+                {
+                    ApplicationArea = All;
+                    Caption = 'User Department';
+                    ToolTip = 'Specifies a value dept code field.';
+
+                    // trigger OnValidate()
+                    // begin
+                    //     Rec.UpdateAssetsCardName();
+                    //     CurrPage.Update(false);
+                    // end;
+                }
+
+            }
+            part("Fixed Asset Transfer List"; "E3 Fixed Asset Transfer List")
             {
-                field("Category Type"; Rec."Category Type")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the category type of the fixed asset.';
-                }
-                field("Subcategory Type Level1"; Rec."Subcategory Type Level1")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the subcategory type level 1 of the fixed asset.';
-                }
-                field("Subcategory Type Level2"; Rec."Subcategory Type Level2")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the subcategory type level 2 of the fixed asset.';
-                }
-                field("Manufacturer Code"; Rec."Manufacturer Code")
-                {
-                    ApplicationArea = All;
-                    Caption = 'Manufacturer Code';
-                    ToolTip = 'Specifies the manufacturer code.';
-                }
-                field("Criticality Type"; Rec."Criticality Type")
-                {
-                    ApplicationArea = All;
-                    ToolTip = 'Specifies the Criticality Type.';
-                }
+                ApplicationArea = All;
+                Caption = 'Fixed Asset Transfer';
+                SubPageLink = "Fixed Assets No" = field("No.");
+
             }
         }
         addlast(factboxes)
@@ -124,44 +59,48 @@ pageextension 50062 "E3 HIS Fixed Assets Card" extends "Fixed Asset Card"
             }
         }
     }
-    // actions
-    // {
-    //     addafter(Action39)
-    //     {
-    //         action("Generate QR Code")
-    //         {
-    //             Image = QRCode;
-    //             ApplicationArea = All;
-    //             Caption = 'Generate QR Code';
-    //             Promoted = true;
-    //             PromotedCategory = Process;
+    actions
+    {
+        addlast(Processing)
+        {
+            action(PrintFAQRCode)
+            {
+                ApplicationArea = All;
+                Caption = 'Print FA QR Code';
+                Image = Print;
+                Promoted = true;
+                PromotedCategory = Process;
+                Visible = false;
+                ToolTip = 'Opens the QR code print report for the current fixed asset.';
 
-    //             trigger OnAction()
-    //             var
-    //                 SwissQRHelper: Codeunit "Swiss QR Code Helper";
-    //                 TempBlob: Codeunit "Temp Blob";
-    //                 InS: InStream;
-    //                 FileName: Text;
-    //                 FARec: Record "Fixed Asset";
-    //             begin
-    //                 FARec := Rec;
+                trigger OnAction()
+                var
+                    FixedAsset: Record "Fixed Asset";
+                    SaveAssetBeforePrintingErr: Label 'Save the fixed asset before printing its QR code.';
+                begin
+                    if (Rec."No." = '') or (not FixedAsset.Get(Rec."No.")) then
+                        Error(SaveAssetBeforePrintingErr);
 
-    //                 SwissQRHelper.GenerateQRCodeImage(FARec."No.", TempBlob);
+                    FixedAsset.SetRange("No.", Rec."No.");
+                    Report.Run(Report::"Fixed Assets QR Code Print", false, false, FixedAsset);
+                end;
 
-    //                 if TempBlob.HasValue() then begin
-    //                     FileName := FARec."No." + '_QRCode.png';
-    //                     TempBlob.CreateInStream(InS);
-    //                     Clear(FARec."QR Code");
-    //                     FARec."QR Code".ImportStream(InS, FileName, 'image/png');
+            }
+        }
+    }
+    trigger OnAfterGetCurrRecord()
+    begin
+        // if (Rec."No." = '') or (Rec."Assets Name" <> '') or Rec.IsTemporary() then
+        //     exit;
 
-    //                     FARec.Modify(true);
-    //                     Message('QR Code generated for FA %1', FARec."No.");
-    //                 end else
-    //                     Error('Failed to generate QR Code.');
-    //             end;
-    //         }
-    //     }
-    // }
+        if not Rec.WritePermission() then
+            exit;
+
+        // Rec.UpdateAssetsCardName();
+        // if Rec."Assets Name" <> '' then
+        //     Rec.Modify(true);
+    end;
+
     trigger OnAfterGetRecord()
     var
         SwissQRHelper: Codeunit "Swiss QR Code Helper";
@@ -170,9 +109,9 @@ pageextension 50062 "E3 HIS Fixed Assets Card" extends "Fixed Asset Card"
         FileName: Text;
     begin
         if (Rec."No." <> '') then begin
-            SwissQRHelper.GenerateQRCodeImage(Rec."No.", TempBlob);
+            SwissQRHelper.GenerateQRCodeImage(Rec.GetQRCodeCaption(), TempBlob);
             if TempBlob.HasValue() then begin
-                FileName := Rec."No." + '_QRCode.png';
+                FileName := Rec.Description + '_QRCode.png';
                 TempBlob.CreateInStream(InS);
                 Clear(Rec."QR Code");
                 Rec."QR Code".ImportStream(InS, FileName, 'image/png');
@@ -181,4 +120,7 @@ pageextension 50062 "E3 HIS Fixed Assets Card" extends "Fixed Asset Card"
             end;
         end;
     end;
+
+
+
 }

@@ -11,6 +11,8 @@ permissionset 50002 "E3 Budget Permission"
         tabledata "Dimension Value" = R,
         tabledata "Purchases & Payables Setup" = R,
         codeunit "No. Series" = X,
+        table "E3 Budget Utilization Log" = X,
+        tabledata "E3 Budget Utilization Log" = RIMD,
         codeunit "E3 Budget Approval Mgmt." = X,
         page "E3 Budget List" = X,
         page "E3 Budget Card" = X,
