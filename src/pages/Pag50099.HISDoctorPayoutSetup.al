@@ -23,7 +23,7 @@ page 50099 "E3 HIS Doctor Payout Setup"
                     ToolTip = 'Specifies the value of the Type field';
                     ApplicationArea = All;
                 }
-                field("HIS Document Type"; Rec."MOP Code")
+                field("HIS Document Type"; Rec."Service/Station Head")
                 {
                     ApplicationArea = All;
                     Caption = 'Payout Category';

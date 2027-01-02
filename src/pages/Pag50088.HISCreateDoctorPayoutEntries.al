@@ -35,6 +35,24 @@ page 50088 "E3 HIS Doctor Payout Entries"
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the payout category.';
+                    trigger OnLookup(var Text: Text): Boolean
+                    var
+                        DoctorMapping: Record "E3 HIS GL Accounts Mapping";
+                        DoctorPayoutSetup: Page "E3 HIS Doctor Payout Setup";
+                        CategoryTooLongErr: Label 'Payout category %1 exceeds the maximum length of %2 characters.';
+                    begin
+                        DoctorPayoutSetup.LookupMode(true);
+                        if DoctorPayoutSetup.RunModal() <> Action::LookupOK then
+                            exit(false);
+
+                        DoctorPayoutSetup.GetRecord(DoctorMapping);
+                        if StrLen(DoctorMapping."Service/Station Head") > MaxStrLen(Rec."Payout Category") then
+                            Error(CategoryTooLongErr, DoctorMapping."Service/Station Head", MaxStrLen(Rec."Payout Category"));
+
+                        Text := DoctorMapping."Service/Station Head";
+                        exit(true);
+                    end;
+
                 }
                 field("Document Date"; Rec."Document Date")
                 {

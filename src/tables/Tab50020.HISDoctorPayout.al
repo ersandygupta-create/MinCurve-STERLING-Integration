@@ -34,8 +34,19 @@ table 50020 "E3 HIS Doctor Payout"
         field(4; "Payout Category"; Code[20])
         {
             Caption = 'Payout Category';
-            TableRelation = "E3 HIS GL Accounts Mapping"."MOP Code" where(Type = const(Doctor));
-            DataClassification = CustomerContent;
+            trigger OnValidate()
+            var
+                DoctorMapping: Record "E3 HIS GL Accounts Mapping";
+                CategoryNotFoundErr: Label 'Payout category %1 is not configured in Doctor Payout Setup.';
+            begin
+                if "Payout Category" = '' then
+                    exit;
+
+                DoctorMapping.SetRange(Type, DoctorMapping.Type::Doctor);
+                DoctorMapping.SetRange("Service/Station Head", "Payout Category");
+                if DoctorMapping.IsEmpty() then
+                    FieldError("Payout Category", StrSubstNo(CategoryNotFoundErr, "Payout Category"));
+            end;
         }
         field(5; "Document Date"; Date)
         {
